@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UfiTools · SLA</title>
+<style>
+:root{color-scheme:dark;--bg:#0d131c;--panel:#151d29;--input:#0f1723;--line:#2a374a;--text:#edf3f8;--muted:#9aabc0;--accent:#6ea8fe;--accent-text:#071a36;--err:#ff9c9e;--ok:#91d9ab}
+html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--muted:#56677c;--accent:#1c5bbf;--accent-text:#fff;--err:#8b2622;--ok:#1d6842}
+*{box-sizing:border-box}
+body{margin:0;padding:2px 2px 22px;background:var(--bg);color:var(--text);font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:14px;align-items:start}
+.stack{display:grid;gap:14px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font-size:16px;margin:0 0 13px;font-weight:650}
+h3{font-size:13px;margin:0 0 8px}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;font-weight:650;min-width:0}
+input,textarea,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:var(--text);background:var(--input)}
+input,textarea{width:100%;min-width:0}textarea{resize:vertical;line-height:1.55}
+button{cursor:pointer;font-weight:600;white-space:nowrap}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+button:disabled{opacity:.48;cursor:not-allowed}button:not(:disabled):hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.muted{font-size:12px;color:var(--muted);line-height:1.5}
+.note{margin:8px 0 0}
+.zone{display:inline-block;color:var(--muted);font-size:12px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.chips button{font-size:12px;padding:6px 9px;white-space:normal;text-align:left}
+.timeline{display:grid;gap:0}
+.event{display:grid;grid-template-columns:minmax(94px,auto) minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+.event:first-child{border-top:0;padding-top:0}
+.eventtime{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.eventtime small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin-top:2px}
+.eventtext{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.45}
+.event .row{gap:5px}
+.event button,.history-item button{padding:5px 8px;font-size:12px}
+.danger{color:var(--err)}
+.preview-panel{position:sticky;top:0}
+#output{min-height:330px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}
+#status{min-height:20px;margin:9px 0 0;overflow-wrap:anywhere}
+#status.error{color:var(--err)}
+#status.ok{color:var(--ok)}
+details summary{cursor:pointer;font-weight:650}
+.import-area{display:grid;gap:10px;padding-top:12px}
+.check{display:flex;flex-direction:row;align-items:flex-start;gap:7px;font-weight:500;line-height:1.4}
+.check input{width:auto;margin-top:3px}
+.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.history-item small{display:block;color:var(--muted);margin-top:3px}
+[hidden]{display:none!important}
+@media(max-width:1030px){main{grid-template-columns:minmax(0,1fr)}.preview-panel{position:static}#output{min-height:270px}}
+@media(max-width:520px){.panel{padding:12px}.event{grid-template-columns:1fr 1fr}.eventtext{grid-column:1/-1;grid-row:2}.event .row{justify-content:flex-end}.fieldgrid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+<style id="ui-polish">
+button{transition:transform .12s ease,box-shadow .18s ease,background-color .18s,border-color .18s,filter .18s;border-radius:9px;box-shadow:0 1px 2px #0000002e}
+button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 20%,transparent)}
+button:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:none}
+button.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent));border-color:color-mix(in srgb,var(--accent) 80%,#000);font-weight:700;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 #ffffff40}
+button.primary:not(:disabled):hover{filter:brightness(1.08)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{border-radius:9px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="stack">
+<section class="panel">
+  <div class="between"><h2>Registrar gestión</h2><span class="zone" id="clock"></span></div>
+  <div class="fieldgrid">
+    <label class="full">Número de ticket<input id="ticket" placeholder="TIK-…" autocomplete="off"></label>
+    <label>Fecha de gestión<input type="date" id="date"></label>
+    <label>Hora de gestión (GMT-5)<input type="time" id="time" step="60"></label>
+    <div class="full row"><button id="now" type="button">Usar fecha y hora actual</button></div>
+    <label class="full">Gestión realizada<textarea id="action" rows="3" placeholder="Describe la gestión realizada"></textarea></label>
+  </div>
+  <p class="muted note">Frases rápidas (puedes editarlas antes de añadirlas):</p>
+  <div id="phrases" class="chips"></div>
+  <div class="row">
+    <button id="add" class="primary">+ Agregar gestión</button>
+    <button id="addNow">Agregar ahora (GMT-5)</button>
+    <button id="cancelEdit" hidden>Cancelar edición</button>
+  </div>
+  <p class="muted note">Enter añade la gestión; Mayús + Enter permite un salto de línea en la descripción.</p>
+  <p id="status" class="muted" role="status" aria-live="polite"></p>
+</section>
+<section class="panel">
+  <div class="between"><h2>Recorrido de gestiones</h2><span class="muted" id="count">0 gestiones</span></div>
+  <div id="events" class="timeline"></div>
+</section>
+<section class="panel">
+  <details><summary>Importar un recorrido existente</summary>
+  <div class="import-area">
+    <textarea id="importText" rows="6" aria-label="Recorrido SLA para importar" placeholder="SLA - Ticket: TIK-…&#10;&#10;10:20 - Cliente reporta caída de servicio&#10;10:21 GMT-5 - Se solicita descarte eléctrico"></textarea>
+    <p class="muted note">Las líneas que no tienen fecha usan la fecha de gestión elegida arriba. También admite DD/MM/AAAA HH:mm.</p>
+    <label class="check"><input id="rollover" type="checkbox"> Interpretar una hora que retrocede como el día siguiente, en las líneas sin fecha.</label>
+    <button id="import" type="button">Cargar recorrido</button>
+  </div></details>
+</section>
+</div>
+<div class="stack">
+<section class="panel preview-panel">
+  <div class="between"><h2>Vista previa SLA</h2><span class="muted" id="draftStatus">Borrador local</span></div>
+  <textarea id="output" readonly aria-label="SLA listo para copiar" spellcheck="false"></textarea>
+  <p class="muted note" id="pendingNote" hidden>Añade o cancela la gestión que estás escribiendo antes de copiar o guardar.</p>
+  <div class="row" style="margin-top:12px">
+    <button id="copy" class="primary" disabled>Copiar recorrido</button>
+    <button id="save" disabled>Guardar recorrido</button>
+    <button id="reset">Nuevo / limpiar</button>
+  </div>
+  <p class="muted note">Todas las horas son de Ecuador continental (GMT-5). Si hay gestiones en fechas distintas, se muestra también la fecha.</p>
+</section>
+<section class="panel">
+  <h2>Historial SLA</h2><p class="muted note">Guardado únicamente en este navegador. No modifica los tickets pendientes.</p>
+  <div id="history" style="margin-top:10px"></div>
+</section>
+</div>
+</main>
+<script>
+/* Motor de cronología: no calcula cumplimiento contractual ni tiempos imputables. */
+(function(root){
+'use strict';
+const clean=v=>String(v??'').trim();
+const lineText=v=>clean(v).replace(/[\r\n]+/g,' ').replace(/[\t ]+/g,' ');
+const ticketText=lineText;
+function dateValid(v){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+ const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;
+}
+function timeValid(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v)}
+function nowEC(date=new Date()){
+ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
+ const o=Object.fromEntries(p.map(x=>[x.type,x.value]));return{date:o.year+'-'+o.month+'-'+o.day,time:o.hour+':'+o.minute};
+}
+function displayDate(v){return v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)}
+function nextDay(v){const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
+function sorted(events){return [...events].map((e,i)=>({e,i})).sort((a,b)=>(a.e.date+'T'+a.e.time).localeCompare(b.e.date+'T'+b.e.time)||a.i-b.i).map(x=>x.e)}
+function format(ticket,events){
+ const ordered=sorted(events),multi=new Set(ordered.map(e=>e.date)).size>1;
+ return ['SLA - Ticket: '+ticketText(ticket),...(ordered.length?['',...ordered.map(e=>(multi?displayDate(e.date)+' ':'')+e.time+' GMT-5 - '+lineText(e.text))]:[])].join('\n');
+}
+function parse(text,baseDate,rollover=false){
+ if(!dateValid(baseDate))throw Error('Selecciona una fecha base válida.');
+ let date=baseDate,ticket='',prev=null,events=[];
+ const lines=String(text??'').split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  let line=lines[i].trim();if(!line)continue;
+  let head=line.match(/^SLA\s*[-–—]\s*Ticket\s*:\s*(.*)$/i);
+  if(head){if(events.length||ticket)throw Error('Encabezado SLA repetido en la línea '+(i+1)+'.');ticket=ticketText(head[1]);continue}
+  let m=line.match(/^(?:(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}):([0-5]\d)(?:\s+GMT\s*-\s*0?5(?::00)?)?\s*[-–—]\s*(.+)$/i);
+  if(!m)throw Error('Línea '+(i+1)+': usa HH:mm - descripción o DD/MM/AAAA HH:mm GMT-5 - descripción.');
+  const time=m[2].padStart(2,'0')+':'+m[3];if(!timeValid(time)||!lineText(m[4]))throw Error('Hora o descripción inválida en línea '+(i+1)+'.');
+  if(m[1]){date=m[1].includes('/')?m[1].split('/').reverse().join('-'):m[1];if(!dateValid(date))throw Error('Fecha inválida en línea '+(i+1)+'.')}
+  else if(prev&&prev.date===date&&time<prev.time){if(!rollover)throw Error('La hora retrocede en línea '+(i+1)+'. Indica la fecha explícita o marca cambio de día.');date=nextDay(date)}
+  const event={date,time,text:lineText(m[4])};events.push(event);prev=event;
+ }
+ if(!events.length)throw Error('No se encontraron gestiones.');
+ return{ticket,events};
+}
+const api={clean,lineText,ticketText,dateValid,timeValid,nowEC,displayDate,nextDay,sorted,format,parse};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.SLAChronology=api;
+})(globalThis);
+</script>
+<script>
+(function(){
+'use strict';
+const a=SLAChronology,$=id=>document.getElementById(id),DRAFT='noc.ufinet.v4.sla.draft',HISTORY='noc.ufinet.v4.sla.history';
+const phrases=['Cliente reporta caída de servicio','Se solicita descarte eléctrico','Se indica número de ticket al cliente','Se valida servicio','Se escala a proveedor','Proveedor valida servicio','Se solicita información y avances','Proveedor informa novedad y comparte ticket','Se solicitan pruebas fotográficas','Proveedor comparte información y evidencias','Se informa al área comercial','Se realiza seguimiento con el cliente','Se intenta establecer contacto sin éxito','Se restablece servicio, validado con cliente'];
+const uuid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
+function validEvent(e){return e&&a.dateValid(String(e.date))&&a.timeValid(String(e.time))&&a.lineText(e.text)}
+function normalizeEvents(rows){return Array.isArray(rows)?rows.filter(validEvent).map(e=>({id:typeof e.id==='string'&&e.id?e.id:uuid(),date:e.date,time:e.time,text:a.lineText(e.text)})):[]}
+function readHistory(){const rows=read(HISTORY,[]);return Array.isArray(rows)?rows.filter(h=>h&&typeof h.id==='string'&&a.ticketText(h.ticket)&&Array.isArray(h.events)).map(h=>({...h,ticket:a.ticketText(h.ticket),events:normalizeEvents(h.events)})).filter(h=>h.events.length):[]}
+function blank(ticket=''){return{ticket:a.ticketText(ticket),events:[],active:null,editing:null,composer:{...a.nowEC(),text:''}}}
+function normalizeDraft(value){const fresh=blank();if(!value||typeof value!=='object')return fresh;const s={...fresh,ticket:a.ticketText(value.ticket),events:normalizeEvents(value.events),active:typeof value.active==='string'?value.active:null,editing:typeof value.editing==='string'?value.editing:null};const c=value.composer||{};s.composer={date:a.dateValid(String(c.date))?c.date:fresh.composer.date,time:a.timeValid(String(c.time))?c.time:fresh.composer.time,text:String(c.text??'')};if(!s.events.some(e=>e.id===s.editing))s.editing=null;return s}
+let history=readHistory(),state=normalizeDraft(read(DRAFT,null));
+let storageOK=true;
+function persist(){try{localStorage.setItem(DRAFT,JSON.stringify(state));storageOK=true}catch{storageOK=false}$('draftStatus').textContent=storageOK?(state.active?'Editando seguimiento guardado':'Borrador local'):'No se pudo guardar borrador'}
+function say(message,kind=''){ $('status').className='muted'+(kind?' '+kind:'');$('status').textContent=message }
+function setComposer(){ $('ticket').value=state.ticket;$('date').value=state.composer.date;$('time').value=state.composer.time;$('action').value=state.composer.text;$('add').textContent=state.editing?'Guardar cambio':'+ Agregar gestión';$('addNow').disabled=!!state.editing;$('cancelEdit').hidden=!state.editing }
+function fromComposer(){state.ticket=a.ticketText($('ticket').value);state.composer={date:$('date').value,time:$('time').value,text:$('action').value};if(state.active){const h=history.find(x=>x.id===state.active);if(!h||h.ticket.toUpperCase()!==state.ticket.toUpperCase())state.active=null}}
+function pending(){return !!state.editing||!!a.lineText(state.composer.text)}
+function preview(){
+ $('output').value=a.format(state.ticket,state.events);const has=!!a.ticketText(state.ticket)&&state.events.length>0;$('copy').disabled=!has||pending();$('save').disabled=!has||pending();$('pendingNote').hidden=!pending();persist();
+}
+function drawEvents(){
+ const list=$('events');list.replaceChildren();$('count').textContent=state.events.length+' '+(state.events.length===1?'gestión':'gestiones');
+ if(!state.events.length){const p=document.createElement('p');p.className='muted';p.textContent='Aún no hay gestiones registradas.';list.append(p);return}
+ for(const e of a.sorted(state.events)){
+  const row=document.createElement('div'),when=document.createElement('div'),date=document.createElement('small'),text=document.createElement('div'),buttons=document.createElement('div');
+  row.className='event';when.className='eventtime';when.textContent=e.time+' GMT-5';date.textContent=a.displayDate(e.date);when.append(date);
+  text.className='eventtext';text.textContent=e.text;buttons.className='row';
+  const edit=document.createElement('button');edit.textContent='Editar';edit.onclick=()=>editEvent(e.id);
+  const del=document.createElement('button');del.textContent='Quitar';del.className='danger';del.onclick=()=>deleteEvent(e.id);
+  buttons.append(edit,del);row.append(when,text,buttons);list.append(row);
+ }
+}
+function repaint(){setComposer();drawEvents();preview();renderHistory()}
+function editEvent(id){if(pending()&&state.editing!==id&&!confirm('¿Descartar la gestión que estás editando?'))return;const e=state.events.find(x=>x.id===id);if(!e)return;state.editing=id;state.composer={date:e.date,time:e.time,text:e.text};setComposer();preview();$('action').focus();say('Edita la fecha, hora o descripción y pulsa Guardar cambio.')}
+function deleteEvent(id){if(!confirm('¿Quitar esta gestión del recorrido?'))return;state.events=state.events.filter(e=>e.id!==id);if(state.editing===id){state.editing=null;state.composer.text=''}repaint();say('Gestión eliminada.','ok')}
+function addEvent(useNow=false){
+ fromComposer();
+ if(!state.ticket)return say('Ingresa el número de ticket.','error');
+ if(!a.lineText(state.composer.text))return say('Escribe una gestión o selecciona una frase rápida.','error');
+ if(useNow){if(state.editing)return;Object.assign(state.composer,a.nowEC())}
+ const c=state.composer;
+ if(!a.dateValid(c.date)||!a.timeValid(c.time))return say('Selecciona una fecha y hora válidas (GMT-5).','error');
+ const record={id:state.editing||uuid(),date:c.date,time:c.time,text:a.lineText(c.text)};
+ if(state.editing){state.events=state.events.map(e=>e.id===record.id?record:e)}else{state.events.push(record)}
+ const changed=!!state.editing;state.editing=null;state.composer.text='';repaint();say(changed?'Gestión actualizada.':'Gestión agregada.','ok');$('action').focus();
+}
+function now(){fromComposer();Object.assign(state.composer,a.nowEC());setComposer();preview();say('Hora actual de Ecuador aplicada.')}
+function changed(){fromComposer();preview()}
+for(const id of ['ticket','date','time','action'])$(id).addEventListener('input',changed);
+for(const phrase of phrases){const b=document.createElement('button');b.type='button';b.textContent=phrase;b.onclick=()=>{if(a.lineText($('action').value)&&$('action').value!==phrase&&!confirm('¿Reemplazar la descripción en edición?'))return;$('action').value=phrase;changed();$('action').focus()};$('phrases').append(b)}
+$('action').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();addEvent()}});
+$('add').onclick=()=>addEvent();$('addNow').onclick=()=>addEvent(true);$('now').onclick=now;
+$('cancelEdit').onclick=()=>{state.editing=null;state.composer.text='';setComposer();preview();say('Edición cancelada.')};
+function hasDraft(){return !!state.ticket||state.events.length||pending()}
+$('reset').onclick=()=>{if(hasDraft()&&!confirm('¿Iniciar un nuevo recorrido? Los recorridos guardados se conservan.'))return;state=blank();repaint();say('Nuevo recorrido listo.');$('ticket').focus()};
+$('import').onclick=()=>{
+ try{
+  const parsed=a.parse($('importText').value,$('date').value,$('rollover').checked),ticket=parsed.ticket||a.ticketText($('ticket').value);
+  if(!ticket)throw Error('Ingresa el número de ticket antes de importar.');
+  if((state.events.length||pending()||state.ticket&&state.ticket!==ticket)&&!confirm('¿Reemplazar el recorrido actual? Los guardados se conservan.'))return;
+  state=blank(ticket);state.events=parsed.events.map(e=>({...e,id:uuid()}));const last=a.sorted(state.events).at(-1);state.composer={date:last.date,time:last.time,text:''};$('importText').value='';repaint();say('Se cargaron '+state.events.length+' gestiones.','ok');
+ }catch(e){say(e.message,'error')}
+};
+async function copyText(text){try{await navigator.clipboard.writeText(text);say('Recorrido copiado.','ok')}catch{const tmp=document.createElement('textarea');tmp.value=text;document.body.append(tmp);tmp.select();let ok=false;try{ok=document.execCommand('copy')}catch{}tmp.remove();if(ok)say('Recorrido copiado.','ok');else{say('No se pudo copiar automáticamente. Selecciona la vista previa o abre el recorrido guardado.','error');$('output').focus();$('output').select()}}}
+$('copy').onclick=()=>{if(!$('copy').disabled)copyText($('output').value)};
+function storeHistory(next){try{localStorage.setItem(HISTORY,JSON.stringify(next));history=next;return true}catch{say('No se pudo guardar el historial local. Copia el recorrido antes de salir.','error');return false}}
+$('save').onclick=()=>{
+ if($('save').disabled)return;
+ const id=state.active||uuid(),entry={id,ticket:state.ticket,events:state.events.map(e=>({...e})),updated:new Date().toISOString()};
+ if(storeHistory([entry,...history.filter(h=>h.id!==id)])){state.active=id;preview();renderHistory();say('Recorrido guardado en el historial local.','ok')}
+};
+function load(h){state=blank(h.ticket);state.active=h.id;state.events=h.events.map(e=>({...e}));const last=a.sorted(state.events).at(-1);if(last)state.composer={date:last.date,time:last.time,text:''};repaint();say('Recorrido abierto para continuar el seguimiento.','ok')}
+function renderHistory(){
+ const box=$('history');box.replaceChildren();
+ if(!history.length){const p=document.createElement('p');p.className='muted';p.textContent='No hay recorridos guardados.';box.append(p);return}
+ for(const h of history){
+  const row=document.createElement('div'),info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),buttons=document.createElement('div');row.className='history-item';buttons.className='row';title.textContent=h.ticket;const last=a.sorted(h.events).at(-1);detail.textContent=h.events.length+' gestión(es) · '+a.displayDate(last.date)+' '+last.time+' GMT-5';info.append(title,detail);
+  for(const [label,fn] of [['Abrir',()=>{if(!hasDraft()||confirm('¿Abrir este recorrido y sustituir el borrador actual?'))load(h)}],['Copiar',()=>copyText(a.format(h.ticket,h.events))],['Eliminar',()=>{if(confirm('¿Eliminar este recorrido guardado?')){if(storeHistory(history.filter(x=>x.id!==h.id))){if(state.active===h.id)state.active=null;preview();renderHistory();say('Recorrido guardado eliminado.','ok')}}}]]){
+   const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(label==='Eliminar')b.className='danger';buttons.append(b)
+  }
+  row.append(info,buttons);box.append(row)
+ }
+}
+window.openTicketingSLA=function(number){
+ const ticket=a.ticketText(number);if(!ticket)return false;
+ if(state.ticket.toUpperCase()===ticket.toUpperCase())return true;
+ if(hasDraft()&&!confirm('¿Abrir otro ticket? El recorrido actual se reemplazará; los guardados se conservan.'))return false;
+ const saved=history.find(h=>h.ticket.toUpperCase()===ticket.toUpperCase());if(saved)load(saved);else{state=blank(ticket);repaint();say('Ticket cargado. Registra la primera gestión.')}
+ return true;
+};
+function clock(){const n=a.nowEC();$('clock').textContent=n.time+' GMT-5'}
+clock();setInterval(clock,15000);repaint();
+})();
+</script>
+</body>
+</html>
