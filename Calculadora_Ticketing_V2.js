@@ -322,6 +322,13 @@ function eventosTicket(ticket,eventos=[],opciones={}){
  const modo=b-a<H24?"MENOR_24H":"MAYOR_IGUAL_24H", total=b-a, metodo=opciones.metodo||"eventos";
  if(!["eventos","cronologico"].includes(metodo))throw new Error("Método inválido.");
  const errores=[],advertencias=[],originales=[],filas=[];
+ if(opciones.asignacionTotal){
+  const responsable=opciones.asignacionTotal;
+  if(!["Cliente","Ufinet"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
+  const cliente=responsable==="Cliente"?total:0, ufinet=total-cliente;
+  filas.push({n:1,inicio:civil(a),fin:civil(b),segundos:total,responsable,tm:"",inferido:false});
+  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,coincide:true,listo:true,cliente,otros:0,ufinet,noImputable:cliente,totalImputable:ufinet,filas,tiemposMuertos:[],originales,errores,advertencias};
+ }
  const input=eventos.map((r,i)=>{
   try {
    const estado=normalEstado(r.estado), responsable=r.responsable, motivo=String(r.motivo||"").trim();
@@ -398,14 +405,14 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  ["Tiempo no imputable",d(r.noImputable)],["Tiempo imputable a Ufinet",d(r.ufinet)],["Tiempo total imputable",d(r.totalImputable)]
  ];
  const tms=r.tiemposMuertos.map(x=>[x.tm,intervalo(x.inicio)+" - "+intervalo(x.fin),x.responsable+" / "+x.motivo]);
- const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?ticket.razonNoImputable:"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
- const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),"TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
+ const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?(String(ticket.razonNoImputable||"").trim()||"Asignación total a Cliente"):"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
+ const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),...(opciones.asignacionTotal?[]:["TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"])]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
  const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const td=(s,span=1,style="")=>'<td colspan="'+span+'" style="border:1px solid #64748b;padding:7px;white-space:pre-wrap;'+style+'">'+e(s)+'</td>';
  const r2=([k,v],i)=>"<tr>"+td(k,2,i>=3&&i<=8?"font-weight:600":"")+td(v,1,i>=4&&i<=6?"background:#e8f4e7":i>=7&&i<=8?"background:#e6effa":"")+"</tr>";
- const tablaHTML='<table style="border-collapse:collapse;font:13px Arial;color:#111827;width:100%"><thead><tr>'+td(titulo,3,"font-weight:700;text-align:center;background:#f1f5f9")+'</tr></thead><tbody>'+resumen.map(r2).join("")+"<tr>"+["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"].map(s=>td(s,1,"font-weight:700;background:#f1f5f9")).join("")+"</tr>"+(tms.length?tms.map(x=>"<tr>"+x.map(s=>td(s)).join("")+"</tr>").join(""):"<tr>"+td("Sin tiempos muertos",3)+"</tr>")+final.map(r2).join("")+"</tbody></table>";
+ const tablaHTML='<table style="border-collapse:collapse;font:13px Arial;color:#111827;width:100%"><thead><tr>'+td(titulo,3,"font-weight:700;text-align:center;background:#f1f5f9")+'</tr></thead><tbody>'+resumen.map(r2).join("")+(opciones.asignacionTotal?"":"<tr>"+["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"].map(s=>td(s,1,"font-weight:700;background:#f1f5f9")).join("")+"</tr>"+(tms.length?tms.map(x=>"<tr>"+x.map(s=>td(s)).join("")+"</tr>").join(""):"<tr>"+td("Sin tiempos muertos",3)+"</tr>"))+final.map(r2).join("")+"</tbody></table>";
  const cleanTSV=y=>{const v=String(y).replace(/[\r\n\t]+/g," ");return /^[\s]*[=+@-]/.test(v)?"'"+v:v};
- const tsv=[[titulo],...resumen,["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
+ const tsv=[[titulo],...resumen,...(opciones.asignacionTotal?[]:[["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]])]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
  return {texto,tablaHTML,tsv,resumen,tms,final,registro:{ticket:{...ticket,causa},eventos:r.originales,alternativas:opciones,resultado:r,creadoEn:new Date().toISOString()}};
 }
 const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,eventosTicket,salidaCierre};
