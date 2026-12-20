@@ -211,6 +211,10 @@ function imputarTodo(ticket,responsable){
   if(responsable==="Otros") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:""}]; // completar motivo; extra propuesto
   throw new Error("Responsable inválido.");
 }
+function tituloCierre(ticket) {
+  if(typeof ticket.computaSLA!=="boolean")throw new Error("Selecciona si computa SLA o no computa SLA.");
+  return "CUADRO DE CIERRE - "+(ticket.computaSLA?"COMPUTA SLA":"NO COMPUTA SLA");
+}
 function cierre(ticket,resultado,opciones={}) {
   if(!resultado.coincide) throw new Error("No se puede generar el cierre: falta distribuir "+duracion(resultado.faltante,true)+".");
   if(!String(ticket.tt??"").trim()) throw new Error("Ingrese el identificador del ticket.");
@@ -235,8 +239,9 @@ function cierre(ticket,resultado,opciones={}) {
     ["Brigada",ticket.brigada||""],
     ["Ámbito de la falla",ticket.ambito||""]
   ];
-  const texto=["CUADRO DE CIERRE - NO COMPUTA SLA",...pares.map(p=>p[0]+": "+p.slice(1).join(" | "))].join("\n");
-  const tsv=[["CUADRO DE CIERRE - NO COMPUTA SLA"],...pares.slice(0,9),["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...pares.slice(9,9+resultado.tiemposMuertos.length),...pares.slice(9+resultado.tiemposMuertos.length)].map(p=>p.map(v=>String(v).replace(/[\t\r\n]+/g," ")).join("\t")).join("\n");
+  const titulo=tituloCierre(ticket);
+  const texto=[titulo,...pares.map(p=>p[0]+": "+p.slice(1).join(" | "))].join("\n");
+  const tsv=[[titulo],...pares.slice(0,9),["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...pares.slice(9,9+resultado.tiemposMuertos.length),...pares.slice(9+resultado.tiemposMuertos.length)].map(p=>p.map(v=>String(v).replace(/[\t\r\n]+/g," ")).join("\t")).join("\n");
   return {texto,tsv,filas:pares,registro:{ticket:{...ticket},resultado,guardadoEn:new Date().toISOString()}};
 }
 function buscarPlantilla(titulo,listado=catalogos.plantillas) {
@@ -369,6 +374,7 @@ function eventosTicket(ticket,eventos=[],opciones={}){
 function salidaCierre(ticket,eventos=[],opciones={}){
  const r=eventosTicket(ticket,eventos,opciones);
  if(!r.listo)throw new Error([...r.errores,...r.advertencias].join(" ")||"Verifique los tiempos.");
+ const titulo=tituloCierre(ticket);
  const tt=String(ticket.tt||"").trim();
  const causa=ticket.elemento?clasificar(ticket.elemento,ticket.primaria,ticket.secundaria):String(ticket.causa||"").trim();
  const solucion=String(ticket.solucion||"").trim();
@@ -393,7 +399,6 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  ];
  const tms=r.tiemposMuertos.map(x=>[x.tm,intervalo(x.inicio)+" - "+intervalo(x.fin),x.responsable+" / "+x.motivo]);
  const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?ticket.razonNoImputable:"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
- const titulo="CUADRO DE CIERRE - NO COMPUTA SLA";
  const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),"TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
  const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const td=(s,span=1,style="")=>'<td colspan="'+span+'" style="border:1px solid #64748b;padding:7px;white-space:pre-wrap;'+style+'">'+e(s)+'</td>';
