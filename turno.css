@@ -37,3 +37,4 @@ dialog.v5{background:var(--panel);color:var(--text);border:1px solid var(--line)
 @media(max-width:1050px){.overview{grid-template-columns:1fr}#totals{grid-template-columns:1fr 1fr}.ut-bar{flex-wrap:wrap;height:auto}}
 @media(max-width:680px){.ut-bar strong{display:none}#totals{gap:8px}#totals button{padding:12px;font-size:13px}.main .cli-frame{height:76dvh}.ticket-layout{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.shell>.main{margin:0 auto}.ticket-list .ticket-card{display:block}.ticket-list .ticket-card summary::marker{color:var(--accent)}
