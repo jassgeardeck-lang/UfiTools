@@ -153,10 +153,10 @@ function initTurno(){
   }
   if(!results.length)$('hits').textContent='Sin coincidencias';
  }
- $('findAll').onclick=()=>{$('term').value='';search();$('finder').showModal();$('term').focus()};
+ function openFinder(){$('term').value='';search();$('finder').showModal();$('term').focus()};
  $('term').oninput=search;
  $('term').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click()};
- function shortcut(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();$('findAll').click()}}
+ function shortcut(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();openFinder()}}
  document.addEventListener('keydown',shortcut);
  for(const frame of document.querySelectorAll('iframe')){
   const hook=()=>{try{frame.contentDocument?.addEventListener('keydown',shortcut)}catch{}};
