@@ -38,3 +38,43 @@ dialog.v5{background:var(--panel);color:var(--text);border:1px solid var(--line)
 @media(max-width:680px){.ut-bar strong{display:none}#totals{gap:8px}#totals button{padding:12px;font-size:13px}.main .cli-frame{height:76dvh}.ticket-layout{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .shell>.main{margin:0 auto}.ticket-list .ticket-card{display:block}.ticket-list .ticket-card summary::marker{color:var(--accent)}
+
+/* Bandejas de trabajo: listas compactas y formularios bajo demanda. */
+.ticket-layout.ticket-list-only{display:block}
+.ticket-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ticket-table{width:100%;border-collapse:collapse;min-width:930px;font-size:13px;text-align:left}
+.ticket-table th,.ticket-table td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.ticket-table thead th{background:var(--input);color:var(--muted);font-weight:650;white-space:nowrap}
+.ticket-table td small{display:block;margin-top:4px;color:var(--muted)}
+.ticket-table .ticket-reason,.ticket-table .ticket-follow{min-width:150px;max-width:260px;white-space:pre-wrap}
+.ticket-table .ticket-row:hover td{background:color-mix(in srgb,var(--accent) 4%,var(--panel))}
+.ticket-table .ticket-group th{font-size:12px;color:var(--muted);padding:8px 12px;background:var(--input)}
+.ticket-table .row-actions{display:flex;gap:5px;flex-wrap:wrap;min-width:180px}
+.ticket-table .row-actions button{padding:6px 9px;font-size:12px;white-space:nowrap}
+.ticket-table .ticket-detail-row[hidden]{display:none!important}
+.ticket-table .ticket-detail-row td{background:var(--input);padding:14px 18px}
+.ticket-table .ticket-details{overflow-wrap:anywhere}
+.ticket-table .ticket-details .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ticket-table .ticket-details select{width:auto;max-width:100%}
+.ticket-table [data-tk-action=delete]{color:var(--red)}
+.work-dialog{position:fixed;inset:0;margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:0;width:min(760px,94vw);max-width:94vw;max-height:90dvh;overflow:hidden;box-shadow:0 24px 90px #0006}
+.work-dialog:not([open]){display:none}
+.work-dialog[open]{display:flex;flex-direction:column}
+.work-dialog::backdrop{background:#101a2c99;backdrop-filter:blur(3px)}
+.work-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex:none}
+.work-dialog-head h2{font-size:19px;margin:0}
+.work-dialog-head button{padding:7px 11px;min-width:36px;font-size:16px;line-height:1.2}
+.work-dialog-body{padding:18px 20px;overflow:auto;min-height:0}
+.work-dialog .ticket-form{gap:13px}
+.work-dialog .ticket-form .actions{flex-wrap:wrap}
+.closure-dialog{width:min(1480px,96vw);max-width:96vw;height:92dvh;max-height:92dvh}
+.closure-dialog iframe{border:0;display:block;width:100%;flex:1;min-height:0;background:var(--panel)}
+@media(max-width:600px){.work-dialog-head,.work-dialog-body{padding:12px}.work-dialog{max-height:94dvh}.closure-dialog{height:94dvh;max-height:94dvh}}
+
+.ticket-row[data-priority="EN CURSO"] .ticket-priority{background:#ffedd5;color:#913800;font-weight:700}
+.ticket-row[data-priority="Alta"] .ticket-priority{color:var(--red)}
+.ticket-row[data-priority="Baja"] .ticket-priority{border-color:#e0ad5a}
+.ticket-row[data-priority="Consulta"] .ticket-priority{border-color:#76a8ed}
+.ticket-row[data-priority="Confirmación cliente"] .ticket-priority{border-color:#54bda7}
+.ticket-table .ticket-priority{display:inline-block;white-space:nowrap}
+.ticket-table .ticket-details p{white-space:pre-wrap}

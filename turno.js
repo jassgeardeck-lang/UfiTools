@@ -54,17 +54,25 @@ function initTurno(){
  }
  function card(t,open){
   const id=esc(t.id),action=(key,name)=>`<button data-tk-action="${key}" data-tk-id="${id}">${name}</button>`;
-  return `<details class="ticket-card" data-priority="${esc(t.priority)}" data-record="${id}" ${open?'open':''}>
-  <summary><span class="ticket-priority">${esc(t.priority)}</span><strong>${esc(t.number)}</strong>
-  ${archive?'Resuelto · '+esc(displayTime(t.resolvedAt)):`<span data-clock>${status(t)} · Abierto ${elapsed(t.created)}</span>`}
-  <span class="reason5">${esc(t.service||t.chat||'')} · ${esc(t.reason)}</span></summary>
-  <div class="ticket-details"><p>ID · ${esc(t.service||'—')} &nbsp; IP · ${esc(t.ip||'—')}</p><p>${esc(ticketOrigin(t))}</p>
+  const details=`<button data-toggle-details="${id}" aria-expanded="${open}">${open?'Ocultar':'Detalle'}</button>`;
+  return `<tr class="ticket-row" data-priority="${esc(t.priority)}" data-record="${id}">
+    <td><span class="ticket-priority">${esc(t.priority)}</span></td>
+    <td><strong>${esc(t.number)}</strong><small>${esc(t.service||t.ip||'—')}</small></td>
+    <td class="ticket-reason">${esc(t.reason)}</td><td class="ticket-follow">${esc(t.follow||'—')}</td>
+    <td>${archive?'Resuelto · '+esc(displayTime(t.resolvedAt)):`<span data-clock>${status(t)} · Abierto ${elapsed(t.created)}</span>`}</td>
+    <td><div class="row-actions">${archive?`<button data-reopen="${id}">Reabrir</button>`:`${action('edit','Editar')}${action('closure','Cierre')}${action('sla','SLA')}`}${details}</div></td>
+  </tr><tr class="ticket-detail-row" data-details="${id}" ${open?'':'hidden'}><td colspan="6"><div class="ticket-details">
+  <p>ID · ${esc(t.service||'—')} &nbsp; IP · ${esc(t.ip||'—')}</p><p>${esc(ticketOrigin(t))}</p>
   <p><b>Razón</b> · ${esc(t.reason)}</p><p><b>Seguimiento</b> · ${esc(t.follow||'—')}</p>
   <small>Registro ${esc(displayTime(t.created))} · Edición ${esc(displayTime(t.updated))}</small>
   ${t.log?.length?`<details><summary>Seguimientos anteriores (${t.log.length})</summary>${[...t.log].reverse().map(x=>`<p>${esc(displayTime(x.at))} · ${esc(x.text)}</p>`).join('')}</details>`:''}
-  <div class="actions">${archive?`<button data-reopen="${id}">Reabrir</button>`:`<select data-rank="${id}" aria-label="Prioridad de ${esc(t.number)}">${ticketPriorities.map(p=>`<option ${p===t.priority?'selected':''}>${p}</option>`).join('')}</select>
-  ${action('sla','SLA')}${action('closure','Cuadro de cierre')}${action('copy','Copiar')}${action('edit','Editar')}
-  <button data-resolve="${id}">Resolver y archivar</button>${action('delete','Eliminar')}`}</div></div></details>`;
+  <div class="actions">${archive?'':`<select data-rank="${id}" aria-label="Prioridad de ${esc(t.number)}">${ticketPriorities.map(p=>`<option ${p===t.priority?'selected':''}>${p}</option>`).join('')}</select>
+  ${action('copy','Copiar')}<button data-resolve="${id}">Resolver y archivar</button>${action('delete','Eliminar')}`}</div></div></td></tr>`;
+ }
+ function toggleDetails(id,force){
+  const row=[...$('ticketList').querySelectorAll('[data-details]')].find(el=>el.dataset.details===id);
+  const b=[...$('ticketList').querySelectorAll('[data-toggle-details]')].find(el=>el.dataset.toggleDetails===id);
+  if(!row||!b)return;const open=force??row.hidden;row.hidden=!open;b.setAttribute('aria-expanded',String(open));b.textContent=open?'Ocultar':'Detalle';
  }
  window.renderTickets=function(){
   const q=normalize($('ticketQuery').value.trim()),filter=$('ticketFilter').value,rows=archive?resolved:tickets;
@@ -73,11 +81,11 @@ function initTurno(){
   $('ticketTotal').textContent=list.length+' de '+rows.length+(archive?' resueltos':' pendientes');
   $('archiveToggle').textContent=archive?'Volver a pendientes':'Resueltos ('+resolved.length+')';
   $('ticketStats').innerHTML=ticketPriorities.map(p=>`<button data-filter="${p}" aria-pressed="${filter===p}">${p} · ${rows.filter(t=>t.priority===p).length}</button>`).join('');
-  const opened=new Set([...$('ticketList').querySelectorAll('[data-record][open]')].map(el=>el.dataset.record));
-  $('ticketList').innerHTML=list.map((t,i)=>{
+  const opened=new Set([...$('ticketList').querySelectorAll('[data-details]:not([hidden])')].map(el=>el.dataset.details));
+  $('ticketList').innerHTML=list.length?`<div class="ticket-table-wrap"><table class="ticket-table"><thead><tr><th>Prioridad</th><th>Ticket / ID</th><th>Razón</th><th>Seguimiento</th><th>Tiempo</th><th>Acciones</th></tr></thead><tbody>${list.map((t,i)=>{
    const title=archive?(i?'':'Resueltos · fuera de la entrega'):ticketHeading(list,i);
-   return (title?'<h3 class="group-title">'+title+'</h3>':'')+card(t,opened.has(t.id));
-  }).join('')||'<div class="empty">Sin registros para esta vista.</div>';
+   return (title?'<tr class="ticket-group"><th colspan="6">'+esc(title)+'</th></tr>':'')+card(t,opened.has(t.id));
+  }).join('')}</tbody></table></div>`:'<div class="empty">Sin registros para esta vista.</div>';
   updateHandoff();dashboard();
  };
  window.revealSaved=t=>{
@@ -87,11 +95,12 @@ function initTurno(){
  };
  function inbox(p='',t=null){
   archive=false;$('ticketFilter').value=p;$('ticketQuery').value=t?.number||'';renderTickets();show('tickets');
-  if(t){const el=[...$('ticketList').children].find(e=>e.dataset.record===t.id);if(el){el.open=true;el.scrollIntoView({block:'center'})}}
+  if(t){const el=[...$('ticketList').querySelectorAll('[data-record]')].find(e=>e.dataset.record===t.id);if(el){toggleDetails(t.id,true);el.scrollIntoView({block:'center'})}}
  }
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
+  if(d.toggleDetails!==undefined)toggleDetails(d.toggleDetails);
   if(d.dismiss!==undefined)b.closest('dialog').close();
   if(d.go) d.go==='tickets'?inbox():show(d.go);
   if(d.open)inbox('',tickets.find(t=>t.id===d.open));
