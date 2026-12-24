@@ -27,7 +27,72 @@ const Turno=(()=>{
   }
   return result;
  }
- return {defaults,valid,age,since,level,log,merge};
+
+ // La entrega se prepara como texto etiquetado; no se intenta adivinar
+ // prioridades ni convertir números relacionados en casos independientes.
+ const handoffLabels={
+  'ticket':'number','ticket principal':'number','numero de ticket':'number',
+  'prioridad':'priority','id de servicio':'service','id':'service','ip':'ip',
+  'canal':'origin','canal de origen':'origin','chat':'chat','nombre del chat':'chat',
+  'contacto':'phone','numero de contacto':'phone','asunto':'subject','asunto del correo':'subject',
+  'razon':'reason','seguimiento':'follow'
+ };
+ const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const ticketKey=s=>String(s??'').trim().toUpperCase();
+ function parseHandoff(source,priorities){
+  source=String(source??'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+  if(!source)return [];
+  if(source.length>500000)throw Error('El bloque supera 500.000 caracteres. Divídelo en partes.');
+  source=source.replace(/^```(?:text|txt|plaintext)?[ \t]*\n/i,'').replace(/\n```[ \t]*$/,'');
+  const blocks=[];let lines=[];
+  function push(){if(lines.some(l=>l.trim()))blocks.push(lines);lines=[]}
+  for(const line of source.split('\n')){
+   if(/^\s*(?:-{3,}|\+{3,}|(?:--\s+){2,}--)\s*$/.test(line)){push();continue}
+   if(!lines.some(l=>l.trim())&&!blocks.length&&/^\s*Pendientes\s*:/i.test(line))continue;
+   lines.push(line)
+  }push();
+  if(blocks.length>200)throw Error('Importa un máximo de 200 tickets por bloque.');
+  return blocks.map((block,index)=>{
+   const raw={},errors=[],warnings=[];let field=null;
+   for(const line of block){
+    const match=/^([^:\n]{1,35}):[ \t]*(.*)$/.exec(line);
+    const label=match&&!/^\s/.test(line)?fold(match[1]):'';
+    const key=Object.hasOwn(handoffLabels,label)?handoffLabels[label]:null;
+    if(key){
+     if(Object.hasOwn(raw,key)){errors.push('Campo repetido: '+match[1]);field=null;continue}
+     raw[key]=match[2];field=key;
+    }else if(field==='reason'||field==='follow')raw[field]+='\n'+line;
+    else if(line.trim())errors.push('Texto fuera de un campo de Razón o Seguimiento: '+line.trim().slice(0,100));
+   }
+   const clean=k=>String(raw[k]??'').trim();
+   const optional=k=>/^(-|—|no aplica|n\/a|sin dato)$/i.test(clean(k))?'':clean(k);
+   const origins={'chat':'chat','correo':'email','email':'email','ticket web':'web','web':'web'},originLabel=fold(clean('origin'));
+   const item={number:ticketKey(clean('number')),priority:'',service:optional('service'),ip:optional('ip'),
+    origin:Object.hasOwn(origins,originLabel)?origins[originLabel]:'',
+    chat:optional('chat'),phone:optional('phone'),subject:optional('subject'),reason:clean('reason'),follow:optional('follow')};
+   if(!/^TIK-\d+-[A-Z0-9]+$/.test(item.number))errors.push('Escribe un solo número de ticket principal (TIK-…-…). Incluye los relacionados en Seguimiento.');
+   if(!item.reason||/^[-—]$/.test(item.reason))errors.push('Falta la razón.');
+   if(!item.origin)errors.push('Indica Canal: Chat, Correo o Ticket web.');
+   const priority=priorities.find(p=>fold(p)===fold(clean('priority')));
+   if(priority)item.priority=priority;else if(clean('priority')&&!/^(sin definir|sin indicar|pendiente|-)$/i.test(clean('priority')))warnings.push('Prioridad no reconocida: '+clean('priority')+'. Elige una de UfiTools.');
+   // Preservar referencias de canales secundarios en Seguimiento;
+   // el formulario normal de UfiTools tiene un único canal principal.
+   const refs=[];
+   if(item.origin!=='chat'){if(item.chat)refs.push('Chat relacionado: '+item.chat);if(item.phone)refs.push('Contacto: '+item.phone);item.chat='';item.phone=''}
+   if(item.origin!=='email'&&item.subject){refs.push('Correo relacionado: '+item.subject);item.subject=''}
+   if(refs.length)item.follow=[item.follow,...refs].filter(Boolean).join('\n');
+   return {item,errors:[...new Set(errors)],warnings,block:index+1};
+  })
+ }
+ function inspectHandoff(rows,current){
+  const known=new Set(current.map(t=>ticketKey(t.number))),seen=new Set();
+  return rows.map(r=>{
+   const key=ticketKey(r.item.number),duplicate=key&&(known.has(key)?'Ya registrado (pendiente o resuelto)':seen.has(key)?'Repetido en este bloque':'');
+   if(!r.errors.length&&!duplicate)seen.add(key);
+   return {...r,duplicate,selected:!r.errors.length&&!duplicate};
+  })
+ }
+ return {defaults,valid,age,since,level,log,merge,parseHandoff,inspectHandoff};
 })();
 function withLog(old,t,now){return Turno.log(old,t,now)}
 if(typeof module!=='undefined')module.exports=Turno;
@@ -58,7 +123,7 @@ function initTurno(){
   return `<tr class="ticket-row" data-priority="${esc(t.priority)}" data-record="${id}">
     <td><span class="ticket-priority">${esc(t.priority)}</span></td>
     <td><strong>${esc(t.number)}</strong><small>${esc(t.service||t.ip||'—')}</small></td>
-    <td class="ticket-reason">${esc(t.reason)}</td><td class="ticket-follow">${esc(t.follow||'—')}</td>
+    <td class="ticket-reason"><div class="ticket-excerpt">${esc(t.reason)}</div></td><td class="ticket-follow"><div class="ticket-excerpt">${esc(t.follow||'—')}</div></td>
     <td>${archive?'Resuelto · '+esc(displayTime(t.resolvedAt)):`<span data-clock>${status(t)} · Abierto ${elapsed(t.created)}</span>`}</td>
     <td><div class="row-actions">${archive?`<button data-reopen="${id}">Reabrir</button>`:`${action('edit','Editar')}${action('closure','Cierre')}${action('sla','SLA')}`}${details}</div></td>
   </tr><tr class="ticket-detail-row" data-details="${id}" ${open?'':'hidden'}><td colspan="6"><div class="ticket-details">
@@ -126,6 +191,76 @@ function initTurno(){
   else if(editingTicket===t.id)$('tkPriority').value=priority;
  });
  $('archiveToggle').onclick=()=>{archive=!archive;$('ticketQuery').value=$('ticketFilter').value='';renderTickets()};
+ // Importación masiva local con vista previa y guardado atómico.
+ const importTemplate=[
+  'Ticket: TIK-00000000-ABCD','Prioridad: Sin definir','ID de servicio:','IP:',
+  'Canal: Chat','Chat:','Contacto:','Asunto:','Razón: Motivo de la incidencia',
+  'Seguimiento: Última gestión y próximos pasos.','01/01 Gestión anterior (si corresponde).','---',
+  'Ticket: TIK-00000001-EFGH','Prioridad: Sin definir','ID de servicio:','IP:',
+  'Canal: Correo','Asunto:','Razón: Motivo de la segunda incidencia','Seguimiento:'
+ ].join('\n');
+ let importRows=[];
+ const importStatus=s=>$('importPendingsStatus').textContent=s;
+ const optionsPriority=priority=>'<option value="">Elegir prioridad…</option>'+ticketPriorities.map(p=>'<option'+(p===priority?' selected':'')+'>'+esc(p)+'</option>').join('');
+ function invalidateImport(){
+  importRows=[];$('importPendingsReview').hidden=true;$('importPendingsPreview').replaceChildren();$('importPendingsSave').disabled=true;$('importPendingsSave').textContent='Importar tickets';
+ }
+ function clearImport(){invalidateImport();$('importPendingsInput').value='';$('importBulkPriority').value='';importStatus('')}
+ function importSummary(){
+  const selected=importRows.filter(r=>r.selected),missing=selected.filter(r=>!ticketPriorities.includes(r.item.priority)).length;
+  const excluded=importRows.filter(r=>r.errors.length||r.duplicate).length;
+  $('importPendingsSave').textContent=selected.length?'Importar '+selected.length+(selected.length===1?' ticket':' tickets'):'Importar tickets';
+  $('importPendingsSave').disabled=!selected.length||!!missing;
+  importStatus(importRows.length+' bloques · '+selected.length+' seleccionados · '+excluded+' excluidos'+(missing?' · '+missing+' sin prioridad':'')+'.'+(excluded?' Corrige los bloques inválidos o deja fuera los duplicados.':''));
+ }
+ function renderImportPreview(){
+  $('importPendingsPreview').innerHTML=importRows.map((r,i)=>{
+   const t=r.item,blocked=!!r.errors.length||!!r.duplicate,issues=[...r.errors,...(r.duplicate?[r.duplicate]:[]),...r.warnings];
+   return `<article class="import-record${blocked?' blocked':''}">
+    <div class="import-record-head"><label class="import-choice"><input type="checkbox" data-import-select="${i}" ${r.selected?'checked':''} ${blocked?'disabled':''}> <strong>${esc(t.number||'Bloque '+r.block)}</strong></label>
+     <select data-import-priority="${i}" aria-label="Prioridad de ${esc(t.number||'bloque '+r.block)}" ${blocked?'disabled':''}>${optionsPriority(t.priority)}</select></div>
+    <div class="import-meta">${esc([t.service,t.ip,t.origin?ticketOrigin(t):'Canal no indicado'].filter(Boolean).join(' · '))}</div>
+    <p class="import-reason">${esc(t.reason||'Sin razón')}</p>
+    ${t.follow?`<details><summary>Ver seguimiento completo</summary><div class="import-follow">${esc(t.follow)}</div></details>`:''}
+    ${issues.length?`<ul class="import-issues">${issues.map(message=>'<li>'+esc(message)+'</li>').join('')}</ul>`:''}
+   </article>`;
+  }).join('');
+  $('importPendingsReview').hidden=false;importSummary();
+ }
+ $('importPendingsTemplate').textContent=importTemplate;
+ $('importPendingsOpen').onclick=()=>{if(!$('importPendingsDialog').open)$('importPendingsDialog').showModal();$('importPendingsInput').focus()};
+ $('importPendingsClose').onclick=$('importPendingsCancel').onclick=()=>$('importPendingsDialog').close();
+ $('importTemplateCopy').onclick=async()=>{try{await copy(importTemplate);importStatus('Formato copiado.')}catch{importStatus('Selecciona y copia el formato manualmente.')}};
+ $('importPendingsClear').onclick=()=>{if(!$('importPendingsInput').value||confirm('¿Limpiar el bloque pegado?'))clearImport()};
+ $('importPendingsInput').addEventListener('input',()=>{invalidateImport();importStatus('Pulsa Analizar pendientes para revisar el bloque.')});
+ $('importPendingsAnalyze').onclick=()=>{
+  invalidateImport();
+  try{importRows=Turno.inspectHandoff(Turno.parseHandoff($('importPendingsInput').value,ticketPriorities),[...tickets,...resolved]);
+   if(!importRows.length)return importStatus('Pega al menos un bloque de pendientes.');
+   renderImportPreview();
+  }catch(e){importStatus(e.message||'No se pudo analizar el texto.')}
+ };
+ $('importPendingsPreview').addEventListener('change',e=>{
+  const d=e.target.dataset;
+  if(d.importSelect!==undefined){const r=importRows[+d.importSelect];if(r&&!r.errors.length&&!r.duplicate)r.selected=e.target.checked}
+  if(d.importPriority!==undefined){const r=importRows[+d.importPriority];if(r&&!r.errors.length&&!r.duplicate)r.item.priority=ticketPriorities.includes(e.target.value)?e.target.value:''}
+  importSummary()
+ });
+ $('importBulkApply').onclick=()=>{
+  const p=$('importBulkPriority').value;if(!ticketPriorities.includes(p))return importStatus('Elige una prioridad para aplicar.');
+  for(const r of importRows)if(r.selected&&!r.item.priority)r.item.priority=p;
+  renderImportPreview()
+ };
+ $('importPendingsSave').onclick=()=>{
+  const selected=importRows.filter(r=>r.selected&&!r.errors.length&&!r.duplicate);
+  if(!selected.length||selected.some(r=>!ticketPriorities.includes(r.item.priority)))return importStatus('Selecciona tickets válidos y asigna una prioridad a cada uno.');
+  const current=get('tickets',[]);if(!Array.isArray(current))return importStatus('El almacenamiento no es válido.');
+  const checked=Turno.inspectHandoff(selected,current);if(checked.some(r=>r.duplicate))return importStatus('Se detectaron tickets nuevos duplicados. Vuelve a analizar o recarga la página.');
+  const now=new Date().toISOString(),records=selected.map(({item},i)=>withLog(null,{...item,id:globalThis.crypto?.randomUUID?.()||String(Date.now())+'-import-'+i+'-'+Math.random(),created:now,updated:now},now));
+  if(!persistTickets([...tickets,...records]))return importStatus('No se guardó ningún ticket. Revisa el almacenamiento o recarga la página.');
+  clearImport();$('importPendingsDialog').close();archive=false;$('ticketQuery').value=$('ticketFilter').value='';renderTickets();notify(records.length+' pendientes importados')
+ };
+
  $('settings').onclick=()=>{fields.forEach((id,i)=>$(id).value=limits[i]);$('limitError').textContent='';$('limits').showModal()};
  $('limitForm').onsubmit=e=>{
   e.preventDefault();const v=fields.map(id=>+$(id).value);

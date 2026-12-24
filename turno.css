@@ -78,3 +78,34 @@ dialog.v5{background:var(--panel);color:var(--text);border:1px solid var(--line)
 .ticket-row[data-priority="Confirmación cliente"] .ticket-priority{border-color:#54bda7}
 .ticket-table .ticket-priority{display:inline-block;white-space:nowrap}
 .ticket-table .ticket-details p{white-space:pre-wrap}
+
+/* Importación de entregas de turno en bloque */
+.bulk-dialog{width:min(1040px,94vw);max-height:92dvh}
+.bulk-body{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.bulk-body>p{margin:0}
+.bulk-body>label{margin:0;font-weight:650}
+.bulk-body textarea{flex:none;min-height:145px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.bulk-body .actions{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.bulk-template{background:var(--input);border:1px solid var(--line);border-radius:9px;padding:12px;overflow-wrap:anywhere}
+.bulk-template summary{cursor:pointer;color:var(--accent);font-weight:650}
+.bulk-template pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.bulk-review-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:end;margin:3px 0 12px}
+.bulk-review-top h3{margin:0;font-size:16px}
+.bulk-priority{display:grid;grid-template-columns:minmax(160px,1fr) auto;gap:6px;align-items:center}
+.bulk-priority label{grid-column:1/-1;margin:0;font-size:12px}
+#importPendingsPreview{display:grid;gap:9px}
+.import-record{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--input);overflow-wrap:anywhere}
+.import-record-head{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.import-record-head select{width:auto;min-width:180px;max-width:100%;padding:7px 9px}
+.import-choice{display:flex;flex-direction:row;gap:8px;align-items:center;color:var(--text);font-size:14px;margin:0}
+.import-choice input{width:17px;height:17px;min-width:17px;accent-color:var(--accent)}
+.import-meta{font-size:12px;color:var(--muted);margin-top:7px}
+.import-reason{margin:7px 0;white-space:pre-wrap;font-size:13px}
+.import-record summary{cursor:pointer;color:var(--accent);font-size:13px}
+.import-follow{white-space:pre-wrap;line-height:1.5;font-size:13px;padding:9px 0 0}
+.import-record.blocked{border-color:color-mix(in srgb,var(--red) 65%,var(--line))}
+.import-issues{font-size:12px;color:var(--red);margin:8px 0 0;padding-left:18px}
+.bulk-footer{display:flex;flex:none;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel)}
+@media(max-width:600px){.bulk-review-top,.bulk-priority{width:100%}.bulk-footer{padding:10px 12px}.import-record-head select{width:100%}}
+/* La cronología completa queda en Detalle sin alargar toda la bandeja. */
+.ticket-excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
