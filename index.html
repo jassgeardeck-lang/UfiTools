@@ -151,7 +151,8 @@ section[id]:not([hidden]){animation:ut-fade .25s ease}
 .sidefoot #ut-chip{display:grid;place-items:center;padding:0;width:30px;height:30px;border-radius:8px;color:#dcefff;background:#ffffff0d;border:1px solid #ffffff30}
 .sidefoot #ut-chip:hover{color:white;background:#ffffff25}
 @media(max-width:680px){.ut-bar{flex-wrap:nowrap;gap:8px}.ut-info{gap:2px 8px}.ut-info #sideInv{font-size:11px}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand" role="img" aria-label="UfiTools"><span class="ut-word">UfiTools</span></div><div class="eyebrow">Operaciones</div><button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Inicio</button><button class="nav" data-page="n1"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Escalación TC</button><button class="nav" data-page="nodes"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>Buscador de nodos</button><button class="nav" data-page="cli"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Asistente CLI</button><button class="nav" data-page="closure"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h8"/></svg>Calculadora de cierre</button><button class="nav" data-page="sla"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>SLA</button><button class="nav" data-page="tickets"><svg viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4Z"/><path d="M14 6v2m0 3v2m0 3v2"/></svg>TICKET <span class="ticket-count" id="ticketNavCount">0</span></button><div class="sidefoot"><div class="ut-user"><span id="ut-avatar" aria-hidden="true">?</span><span id="ut-name">Ingresar nombre</span><button type="button" id="ut-chip" aria-label="Editar nombre" title="Editar nombre"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0-3.5-3.5L5 15.5Z"/></svg></button></div></div></aside><main class="main"><div class="ut-bar"><div class="actions"><button id="fold" aria-label="Alternar menú" title="Alternar menú">☰</button><strong>Centro de Operaciones NOC</strong></div><div class="ut-info"><div id="sideInv" class="status">Inventario: conectando…</div><button id="theme" class="theme-switch" type="button" role="switch" aria-checked="true" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"><svg class="ts-ico ts-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg><svg class="ts-ico ts-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg><span class="ts-knob"></span></button><small>UfiTools Web · 5.2.0</small></div></div><section id="home" hidden>
+#clientPasteDialog{width:min(565px,94vw)}#clientRaw{width:100%;margin:10px 0 0;resize:vertical;min-height:95px;font-size:14px;line-height:1.45}#clientFeedback{font-size:13px;margin:10px 0}#clientRows .clientChoice{display:flex;align-items:flex-start;gap:12px;padding:10px 3px;border-top:1px solid var(--line);cursor:pointer;font-size:14px;font-weight:400;color:var(--text);overflow-wrap:anywhere}#clientRows .clientChoice input{flex:none;width:17px;height:17px;margin:2px 0;min-height:0}#clientRows .clientChoice strong,#clientRows .clientChoice small{display:block;color:var(--muted);font-size:12px}#clientRows .clientChoice span{min-width:0;line-height:1.5}#clientApply:disabled{opacity:.55;cursor:default}
+</style></head><body><div class="shell"><aside class="side"><div class="brand" role="img" aria-label="UfiTools"><span class="ut-word">UfiTools</span></div><div class="eyebrow">Operaciones</div><button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Inicio</button><button class="nav" data-page="n1"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Escalación TC</button><button class="nav" data-page="nodes"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>Buscador de nodos</button><button class="nav" data-page="cli"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Asistente CLI</button><button class="nav" data-page="closure"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h8"/></svg>Calculadora de cierre</button><button class="nav" data-page="sla"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>SLA</button><button class="nav" data-page="tickets"><svg viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4Z"/><path d="M14 6v2m0 3v2m0 3v2"/></svg>TICKET <span class="ticket-count" id="ticketNavCount">0</span></button><div class="sidefoot"><div class="ut-user"><span id="ut-avatar" aria-hidden="true">?</span><span id="ut-name">Ingresar nombre</span><button type="button" id="ut-chip" aria-label="Editar nombre" title="Editar nombre"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0-3.5-3.5L5 15.5Z"/></svg></button></div></div></aside><main class="main"><div class="ut-bar"><div class="actions"><button id="fold" aria-label="Alternar menú" title="Alternar menú">☰</button><strong>Centro de Operaciones NOC</strong></div><div class="ut-info"><div id="sideInv" class="status">Inventario: conectando…</div><button id="theme" class="theme-switch" type="button" role="switch" aria-checked="true" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"><svg class="ts-ico ts-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg><svg class="ts-ico ts-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg><span class="ts-knob"></span></button><small>UfiTools Web · 5.2.1</small></div></div><section id="home" hidden>
 <header class="top"><div><div class="eyebrow">Operaciones / Ecuador</div><h1>Resumen de turno</h1><p id="ecTime" class="muted"></p></div>
 <div class="actions"><button id="settings">Configurar alertas</button><button class="primary" data-go="tickets">Ver bandeja →</button></div></header>
 <div id="totals"></div>
@@ -165,7 +166,17 @@ section[id]:not([hidden]){animation:ut-fade .25s ease}
 <label>Revisar<input type="number" min="1" required id="review"></label><label>Urgente<input type="number" min="2" required id="urgent"></label><label>Crítico<input type="number" min="3" required id="critical"></label>
 <p id="limitError" role="alert"></p><button class="primary">Guardar umbrales</button></form></dialog>
 <dialog class="v5" id="finder"><div class="between"><h2>Búsqueda global</h2><button data-dismiss>Cerrar</button></div><input id="term" type="search" aria-label="Buscar" placeholder="Ticket, ID, nodo, IP o módulo" autocomplete="off"><div id="hits"></div></dialog>
-<section id="n1"><header class="top"><div><div class="eyebrow">Plantillas / Torre de Control</div><h1>Escalación a Torre de Control</h1><p class="muted">Genera una escalación individual o con master.</p></div><div class="actions"><button id="historyJump">Historial</button><button id="reset">Nuevo / limpiar</button><button class="primary" id="save">Guardar</button></div></header><div class="layout"><div class="stack" id="form"></div><div class="stack"><section class="panel preview"><div class="between"><h2>Vista previa</h2><span class="status" id="draftStatus">Borrador local</span></div><pre id="output"></pre><button class="primary" id="copy" style="width:100%">Copiar plantilla y guardar</button><p class="subtle">Conserva el formato de Torre de Control.</p></section></div></div><section class="panel" id="historyPanel" style="margin-top:18px"><div class="between"><div><h2>Historial de escalamiento</h2><p class="subtle">Guardado en este navegador. No se envía a ningún servidor externo.</p></div><div class="actions"><button id="backup">Exportar respaldo</button><button id="restore">Importar respaldo</button><input type="file" id="historyFile" accept=".json" hidden><button class="danger" id="clearHistory">Borrar historial</button></div></div><input id="historyQuery" type="search" placeholder="Buscar ticket, cliente o ID…" style="margin:14px 0 4px"><div id="historyList"></div></section></section><section id="nodes" hidden><header class="top"><div><div class="eyebrow">Inventario / Equipos</div><h1>Buscador de nodos</h1><p class="muted">SUPERVISOR · NODO · HOSTNAME · IP</p></div><div class="actions"><button id="import">Importar Excel</button><input id="excel" type="file" accept=".xlsx" hidden><button id="refresh" class="primary">Actualizar nodos</button><button id="downloadInv">Descargar Excel</button></div></header><section class="panel"><div class="between"><h2>Inventario de red</h2><span id="invStatus" class="status"></span></div><p id="invError" class="status error"></p><div class="actions" style="margin-bottom:14px"><label><input style="width:auto" type="checkbox" id="rememberInv"> Recordar inventario en este navegador</label><button id="forgetInv">Desconectar y borrar inventario</button></div>
+<dialog class="work-dialog" id="clientPasteDialog" aria-labelledby="clientPasteTitle">
+<div class="work-dialog-head"><h2 id="clientPasteTitle">Pegar datos del cliente</h2><button type="button" id="clientClose" aria-label="Cerrar">✕</button></div>
+<div class="work-dialog-body">
+<div class="between"><label for="clientRaw" id="clientKind">Formato de Panel NOC</label><button type="button" id="clientRead">Pegar del portapapeles</button></div>
+<textarea autofocus id="clientRaw" autocomplete="off" spellcheck="false" rows="6" maxlength="12000" placeholder="Pega aquí con Ctrl + V el texto de «Copiar formato»"></textarea>
+<p class="muted" id="clientFeedback" role="status"></p>
+<div id="clientRows"></div>
+</div>
+<div class="actions" style="padding:12px 20px;border-top:1px solid var(--line);justify-content:flex-end"><button type="button" id="clientCancel">Cancelar</button><button type="button" class="primary" id="clientApply" disabled>Aplicar datos</button></div>
+</dialog>
+<section id="n1"><header class="top"><div><div class="eyebrow">Plantillas / Torre de Control</div><h1>Escalación a Torre de Control</h1><p class="muted">Genera una escalación individual o con master.</p></div><div class="actions"><button type="button" id="clientPaste">Pegar datos del cliente</button><button id="historyJump">Historial</button><button id="reset">Nuevo / limpiar</button><button class="primary" id="save">Guardar</button></div></header><div class="layout"><div class="stack" id="form"></div><div class="stack"><section class="panel preview"><div class="between"><h2>Vista previa</h2><span class="status" id="draftStatus">Borrador local</span></div><pre id="output"></pre><button class="primary" id="copy" style="width:100%">Copiar plantilla y guardar</button><p class="subtle">Conserva el formato de Torre de Control.</p></section></div></div><section class="panel" id="historyPanel" style="margin-top:18px"><div class="between"><div><h2>Historial de escalamiento</h2><p class="subtle">Guardado en este navegador. No se envía a ningún servidor externo.</p></div><div class="actions"><button id="backup">Exportar respaldo</button><button id="restore">Importar respaldo</button><input type="file" id="historyFile" accept=".json" hidden><button class="danger" id="clearHistory">Borrar historial</button></div></div><input id="historyQuery" type="search" placeholder="Buscar ticket, cliente o ID…" style="margin:14px 0 4px"><div id="historyList"></div></section></section><section id="nodes" hidden><header class="top"><div><div class="eyebrow">Inventario / Equipos</div><h1>Buscador de nodos</h1><p class="muted">SUPERVISOR · NODO · HOSTNAME · IP</p></div><div class="actions"><button id="import">Importar Excel</button><input id="excel" type="file" accept=".xlsx" hidden><button id="refresh" class="primary">Actualizar nodos</button><button id="downloadInv">Descargar Excel</button></div></header><section class="panel"><div class="between"><h2>Inventario de red</h2><span id="invStatus" class="status"></span></div><p id="invError" class="status error"></p><div class="actions" style="margin-bottom:14px"><label><input style="width:auto" type="checkbox" id="rememberInv"> Recordar inventario en este navegador</label><button id="forgetInv">Desconectar y borrar inventario</button></div>
 <p class="subtle">Usa el enlace del equipo para sincronizar sin iniciar sesión. Guarda el enlace en privado.</p><div class="grid3 nodefilters"><div><label for="nodeQuery">Buscar nodo, hostname, IP o supervisor</label><input id="nodeQuery" type="search" placeholder="Ej. Quito, Amazonas, R1…"></div><div><label for="nodeFilter">Filtrar nodo</label><select id="nodeFilter"><option value="">Todos</option></select></div><div><label for="regionFilter">Filtrar regional / supervisor</label><select id="regionFilter"><option value="">Todas las regionales</option><option value="R1">R1 · Regional R1</option><option value="R2">R2 · Regional R2</option><option value="R3">R3 · Regional R3</option><option value="R4">R4 · Regional R4</option><option value="R5">R5 · Regional R5</option><option value="unassigned">Sin asignar</option></select></div></div><details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Ver supervisores y zonas de cobertura</summary><div class="region-legend" id="regionLegend"></div><p class="subtle">Asignación por nombre de nodo según la tabla regional proporcionada. Se ignoran tildes y mayúsculas y se reconocen variantes explícitas. Las coincidencias por prefijo de ciudad se indican como tales; los nombres no identificados quedan sin asignar.</p></details><div class="between" style="margin-top:12px"><span id="nodeCount" class="muted"></span><button id="clearSearch">Limpiar filtros</button></div><div class="scrolltable"><table><thead><tr><th>SUPERVISOR / REGIONAL</th><th>NODO</th><th>HOSTNAME</th><th>IP</th><th>ESCALAMIENTO</th></tr></thead><tbody id="nodeRows"></tbody></table></div><div class="between" style="margin-top:12px"><button id="prev">Anterior</button><span id="pageCount" class="muted"></span><button id="next">Siguiente</button></div><p class="subtle">El enlace del equipo sincroniza al abrir y cada 60 minutos mientras la página esté activa. El Excel local se actualiza al importarlo.</p></section></section><section id="cli" hidden><header class="top"><div><div class="eyebrow">Diagnóstico / Consulta local</div><h1>Asistente CLI</h1></div></header><iframe id="cliFrame" class="cli-frame" title="Asistente CLI V5" src="cli.html?v=5.1.0"></iframe></section>
 <section id="closure" hidden><header class="top"><div><div class="eyebrow">Plantillas / Cuadro de cierre</div><h1>Calculadora de cierre</h1></div><div class="actions"><button class="primary" id="closureNew">+ Nuevo cuadro de cierre</button></div></header><iframe id="closureFrame" class="cli-frame" title="Calculadora de cierre V2" src="calculadora.html?view=history&amp;v=5.0.3" allow="clipboard-write"></iframe></section>
 <section id="sla" hidden><header class="top"><div><div class="eyebrow">Operaciones / Seguimiento</div><h1>SLA · Recorrido de gestiones</h1><p class="muted">Bitácora cronológica de atención por ticket · Ecuador GMT-5</p></div></header><iframe id="slaFrame" class="cli-frame" title="SLA · Recorrido de gestiones" src="sla.html" allow="clipboard-write"></iframe></section>
@@ -273,6 +284,87 @@ function preview(){ $('output').textContent=generate();$('draftStatus').textCont
 function field(k,label,opts={}){let value=opts.value??data[k]??'',v=esc(value),disabled=opts.disabled?' disabled':'';let content=opts.options?`<select data-key="${k}"${disabled}>${opts.noBlank?'':'<option value="">Seleccionar</option>'}${opts.options.map(o=>`<option ${value===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:opts.area?`<textarea data-key="${k}" rows="${opts.area}"${disabled}>${v}</textarea>`:`<input data-key="${k}" value="${v}" autocomplete="off" placeholder="${esc(opts.placeholder||'')}"${opts.list?' list="'+esc(opts.list)+'"':''}${disabled}>`;if(opts.date)content=`<input type="datetime-local" data-key="${k}" aria-label="${esc(label)} (GMT-5)" value="${esc(dateInput(value))}">`;return `<div class="${opts.full?'full':''}"><label>${label}</label>${content}</div>`}
 function panel(i,title,inner){return `<section class="panel"><div class="sectiontitle"><span class="num">${i}</span><h2>${title}</h2></div>${inner}</section>`}
 function nfield(i,k,l,suggest=false){return `<div class="${suggest?'suggestwrap':''}"><label>${l}</label><input data-node="${i}" data-prop="${k}" value="${esc(data.nodos[i][k])}" autocomplete="off" ${suggest?'data-suggest="yes"':''}>${suggest?'<div class="suggest" hidden></div>':''}</div>`}
+
+function parsePanelClient(text,master){
+ const labels={'razon social':'razonSocial','razon social/nombre del cliente':'razonSocial','nombre del cliente':'razonSocial','cliente del servicio':'razonSocial','id':'clienteId','id de servicio':'clienteId','codigo administrativo':'clienteId','nombre de contacto':'contacto','nombre de contacto en sitio':'contacto','numero de contacto':'telefono','direccion':'direccion','direccion destino':'direccion','coordenadas':'coordenadas'};
+ const values={},notes=[];
+ for(const line of text.split(/\r?\n/)){
+  const pos=line.indexOf(':');if(pos<0)continue;
+  const name=line.slice(0,pos).normalize('NFD').replace(/[\u0300-\u036f*•]/g,'').replace(/^\s*-\s*/,'').trim().replace(/\s+/g,' ').toLowerCase();
+  if(!Object.hasOwn(labels,name))continue;
+  const key=labels[name];
+  let val=line.slice(pos+1).trim().replace(/^\*+\s*|\s*\*+$/g,'').trim();
+  if(!val||/^(?:[-–—]+|null|undefined)$/i.test(val))continue;
+  if(key==='coordenadas'){
+   const m=val.match(/^([+-]?\d+(?:\.\d+)?)\s*[,;]\s*([+-]?\d+(?:\.\d+)?)$/);
+   if(!m||Math.abs(+m[1])>90||Math.abs(+m[2])>180||(!+m[1]&&!+m[2])){notes.push('Revisa las coordenadas omitidas.');continue}
+   val=m[1]+', '+m[2]
+  }
+  if(values[key]&&values[key]!==val)return {values:{},notes:['Hay datos distintos para el mismo campo. Pega un solo cliente.']};
+  values[key]=val
+ }
+ if(!master)return {values,notes};
+ const v=values;
+ if(v.contacto||v.telefono)notes.push('MASTER no incluye campos de contacto.');
+ return {values:{clienteId:[v.razonSocial,v.clienteId].filter(Boolean).join(' / '),direccion:[v.direccion,v.coordenadas].filter(Boolean).join(' · ')},notes}
+}
+(()=>{
+ const dialog=$('clientPasteDialog'),input=$('clientRaw'),feedback=$('clientFeedback'),rows=$('clientRows'),apply=$('clientApply');
+ let list=[],master=false;
+ function count(){
+  const n=list.filter(o=>o.box.checked).length;
+  apply.disabled=!n;apply.textContent=n?'Aplicar '+n+(n===1?' campo':' campos'):'Aplicar datos'
+ }
+ function review(){
+  const {values,notes}=parsePanelClient(input.value,master);
+  const names={razonSocial:'Razón social',clienteId:master?'Cliente Ufinet / ID':'ID de servicio',contacto:'Nombre de contacto',telefono:'Número de contacto',direccion:'Dirección',coordenadas:'Coordenadas'};
+  list=[];rows.replaceChildren();
+  let found=0,conflicts=false;
+  for(const [key,value] of Object.entries(values)){
+   if(!value)continue;
+   found++;
+   const old=clean(data[key]);if(old===value)continue;
+   const replace=!!old&&!/^[-–—]+$/.test(old);
+   const row=document.createElement('label'),box=document.createElement('input'),detail=document.createElement('span');
+   row.className='clientChoice';box.type='checkbox';box.checked=!replace;box.onchange=count;
+   const title=document.createElement('strong');title.textContent=names[key];
+   const preview=document.createElement('span');preview.textContent=value;
+   detail.append(title,preview);
+   if(replace){
+    conflicts=true;
+    const before=document.createElement('small');before.textContent='Actual · '+old;detail.append(before)
+   }
+   row.append(box,detail);rows.append(row);list.push({key,value,old,box})
+  }
+  let msg=!input.value.trim()?'Los guiones y campos vacíos se omiten.':!found?'No se encontraron datos para aplicar.':!list.length?'Los datos ya coinciden con el formulario.':conflicts?'Marca los campos que quieras reemplazar. Revisa que correspondan al mismo cliente.':'Revisa los campos antes de aplicarlos.';
+  feedback.textContent=[msg,...notes].join(' ');count()
+ }
+ $('clientPaste').onclick=()=>{
+  master=typeOf(data)==='masterFO';
+  $('clientKind').textContent=master?'Con MASTER · Cliente final se conserva':'Individual · Formato de Panel NOC';
+  input.value='';review();dialog.showModal();input.focus()
+ };
+ $('clientClose').onclick=$('clientCancel').onclick=()=>dialog.close();
+ dialog.onclose=()=>{input.value='';list=[];rows.replaceChildren();feedback.textContent=''};
+ input.oninput=review;
+ $('clientRead').onclick=async()=>{
+  try{
+   const result=await navigator.clipboard.readText();
+   if(!dialog.open)return;
+   if(result.length>12000)throw Error();
+   input.value=result;review()
+  }catch{feedback.textContent='Pega las líneas directamente con Ctrl + V o desde el menú de tu dispositivo.';input.focus()}
+ };
+ apply.onclick=()=>{
+  const chosen=list.filter(o=>o.box.checked);if(!chosen.length)return;
+  if(master!==(typeOf(data)==='masterFO')){dialog.close();return}
+  if(list.some(o=>clean(data[o.key])!==o.old)){review();return}
+  if(list.some(o=>o.key==='clienteId'&&o.old&&!o.box.checked)&&!confirm('Se conservará el ID actual. ¿Aplicar los demás datos a este cliente?'))return;
+  for(const o of chosen)data[o.key]=o.value;
+  render();dialog.close();notify('Datos del cliente aplicados al borrador')
+ }
+})();
+
 function escalationSelector(){return `<section class="panel"><label for="escalationType">Tipo de escalación</label><select id="escalationType"><option value="individual" ${typeOf(data)==='individual'?'selected':''}>Individual de cliente</option><option value="masterFO" ${typeOf(data)==='masterFO'?'selected':''}>ESCALACION CON MASTER</option></select></section>`}
 function renderMaster(){
  let a=escalationSelector();
