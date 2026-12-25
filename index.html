@@ -170,7 +170,7 @@ section[id]:not([hidden]){animation:ut-fade .25s ease}
 <div class="work-dialog-head"><h2 id="clientPasteTitle">Pegar datos del cliente</h2><button type="button" id="clientClose" aria-label="Cerrar">✕</button></div>
 <div class="work-dialog-body">
 <div class="between"><label for="clientRaw" id="clientKind">Formato de Panel NOC</label><button type="button" id="clientRead">Pegar del portapapeles</button></div>
-<textarea autofocus id="clientRaw" autocomplete="off" spellcheck="false" rows="6" maxlength="12000" placeholder="Pega aquí con Ctrl + V el texto de «Copiar formato»"></textarea>
+<textarea autofocus id="clientRaw" autocomplete="off" spellcheck="false" rows="7" maxlength="12000" placeholder="Pega aquí con Ctrl + V el texto de «Copiar formato»"></textarea>
 <p class="muted" id="clientFeedback" role="status"></p>
 <div id="clientRows"></div>
 </div>
@@ -286,7 +286,7 @@ function panel(i,title,inner){return `<section class="panel"><div class="section
 function nfield(i,k,l,suggest=false){return `<div class="${suggest?'suggestwrap':''}"><label>${l}</label><input data-node="${i}" data-prop="${k}" value="${esc(data.nodos[i][k])}" autocomplete="off" ${suggest?'data-suggest="yes"':''}>${suggest?'<div class="suggest" hidden></div>':''}</div>`}
 
 function parsePanelClient(text,master){
- const labels={'razon social':'razonSocial','razon social/nombre del cliente':'razonSocial','nombre del cliente':'razonSocial','cliente del servicio':'razonSocial','id':'clienteId','id de servicio':'clienteId','codigo administrativo':'clienteId','nombre de contacto':'contacto','nombre de contacto en sitio':'contacto','numero de contacto':'telefono','direccion':'direccion','direccion destino':'direccion','coordenadas':'coordenadas'};
+ const labels={'ticket':'ticket','no. ticket':'ticket','numero de ticket':'ticket','razon social':'razonSocial','razon social/nombre del cliente':'razonSocial','nombre del cliente':'razonSocial','cliente del servicio':'razonSocial','id':'clienteId','id de servicio':'clienteId','codigo administrativo':'clienteId','nombre de contacto':'contacto','nombre de contacto en sitio':'contacto','numero de contacto':'telefono','direccion':'direccion','direccion destino':'direccion','coordenadas':'coordenadas'};
  const values={},notes=[];
  for(const line of text.split(/\r?\n/)){
   const pos=line.indexOf(':');if(pos<0)continue;
@@ -306,7 +306,7 @@ function parsePanelClient(text,master){
  if(!master)return {values,notes};
  const v=values;
  if(v.contacto||v.telefono)notes.push('MASTER no incluye campos de contacto.');
- return {values:{clienteId:[v.razonSocial,v.clienteId].filter(Boolean).join(' / '),direccion:[v.direccion,v.coordenadas].filter(Boolean).join(' · ')},notes}
+ return {values:{ticket:v.ticket||'',clienteId:[v.razonSocial,v.clienteId].filter(Boolean).join(' / '),direccion:[v.direccion,v.coordenadas].filter(Boolean).join(' · ')},notes}
 }
 (()=>{
  const dialog=$('clientPasteDialog'),input=$('clientRaw'),feedback=$('clientFeedback'),rows=$('clientRows'),apply=$('clientApply');
@@ -317,7 +317,7 @@ function parsePanelClient(text,master){
  }
  function review(){
   const {values,notes}=parsePanelClient(input.value,master);
-  const names={razonSocial:'Razón social',clienteId:master?'Cliente Ufinet / ID':'ID de servicio',contacto:'Nombre de contacto',telefono:'Número de contacto',direccion:'Dirección',coordenadas:'Coordenadas'};
+  const names={ticket:'Número de ticket',razonSocial:'Razón social',clienteId:master?'Cliente Ufinet / ID':'ID de servicio',contacto:'Nombre de contacto',telefono:'Número de contacto',direccion:'Dirección',coordenadas:'Coordenadas'};
   list=[];rows.replaceChildren();
   let found=0,conflicts=false;
   for(const [key,value] of Object.entries(values)){
@@ -359,6 +359,7 @@ function parsePanelClient(text,master){
   const chosen=list.filter(o=>o.box.checked);if(!chosen.length)return;
   if(master!==(typeOf(data)==='masterFO')){dialog.close();return}
   if(list.some(o=>clean(data[o.key])!==o.old)){review();return}
+  if(list.some(o=>o.key==='ticket'&&o.old&&!o.box.checked)&&!confirm('Se conservará el ticket actual. ¿Aplicar los demás datos a ese ticket?'))return;
   if(list.some(o=>o.key==='clienteId'&&o.old&&!o.box.checked)&&!confirm('Se conservará el ID actual. ¿Aplicar los demás datos a este cliente?'))return;
   for(const o of chosen)data[o.key]=o.value;
   render();dialog.close();notify('Datos del cliente aplicados al borrador')
