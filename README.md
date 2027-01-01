@@ -17,5 +17,5 @@ Los cuadros guardados con el criterio anterior (no imputable = Cliente + Otros) 
 Pruebas: `node cierre-checks.cjs` y `node checks.cjs`.
 
 ## Potencia OTN
-`otn.html` analiza informes XLS/XLSX de LSIOPCUR(dBm) 24-Hour: mapa, récord por puerto, pérdidas, comparativas e informe O&M. El repositorio no contiene mediciones ni el mapa de la red: se importan una vez desde un archivo JSON privado y quedan en IndexedDB del navegador. **No subas ese archivo ni los respaldos a este repositorio.** «Respaldar» descarga mapa e historial para otro equipo. También acepta los respaldos del panel anterior.
+`otn.html` analiza informes XLS/XLSX de LSIOPCUR(dBm) 24-Hour: mapa, récord por puerto, pérdidas, comparativas, informe O&M y análisis de tendencias Neo Gear (pendiente Theil–Sen y caídas atípicas; exploratorio, no predice fallas). El repositorio no contiene mediciones ni el mapa de la red: se importan una vez desde un archivo JSON privado y quedan en IndexedDB del navegador. **No subas ese archivo ni los respaldos a este repositorio.** «Respaldar» descarga mapa e historial para otro equipo. También acepta los respaldos del panel anterior.
 Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-checks.cjs`.

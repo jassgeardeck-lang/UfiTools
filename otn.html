@@ -1,20 +1,48 @@
 <!doctype html>
 <html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>UfiTools | Potencia óptica OTN</title><style>
-:root{color-scheme:dark;--panel:#151d29;--input:#0f1723;--line:#2a374a;--text:#edf3f8;--mut:#9aabc0;--accent:#6ea8fe;--accent-text:#071a36;--mint:#53e5ae;--amber:#ffbf72;--soft:#1d2a3c;--plot:#0a1626;--dot:#21344a}
-html[data-theme=light]{color-scheme:light;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--mut:#56677c;--accent:#1c5bbf;--accent-text:#fff;--mint:#0b7a55;--amber:#9a5b00;--soft:#eaf0f6;--plot:#f3f7fb;--dot:#cfdae5}
+:root{color-scheme:dark;--panel:#151d29;--input:#0f1723;--line:#2a374a;--text:#edf3f8;--mut:#9aabc0;--accent:#6ea8fe;--accent-text:#071a36;--mint:#53e5ae;--amber:#ffbf72;--soft:#1d2a3c;--plot:#0a1626;--dot:#21344a;--ice:#67e8f9;--ice2:#b4b9ff}
+html[data-theme=light]{color-scheme:light;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--mut:#56677c;--accent:#1c5bbf;--accent-text:#fff;--mint:#0b7a55;--amber:#9a5b00;--soft:#eaf0f6;--plot:#f3f7fb;--dot:#cfdae5;--ice:#0b6f86;--ice2:#5a55b8}
 [hidden]{display:none!important}
 *{box-sizing:border-box}body{margin:0;color:var(--text);background:transparent;font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}header,.row,.tools,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:17px 2.3%;border-bottom:1px solid var(--line);background:var(--panel)}h1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.5px}h2{font-size:17px}h3{font-size:14px}small,.mut,footer{color:var(--mut);font-size:12px}button,input,select,.btn{font:inherit;background:var(--input);border:1px solid var(--line);border-radius:8px;color:inherit;padding:8px 13px;cursor:pointer}button:hover,.btn:hover{background:var(--soft);border-color:var(--accent)}.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:700}.primary:hover{background:var(--accent);filter:brightness(1.08)}.grow{flex:1}.logo{width:40px;height:40px}main{padding:18px 2.3%}.stats,.grid,.charts{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,1fr);margin-bottom:16px}.card,dialog{border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden}.stat{padding:13px 18px}.stat b{font-size:25px;display:block;line-height:1.35;font-variant-numeric:tabular-nums}.stat span,.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);font-weight:650}.grid{grid-template-columns:minmax(0,1fr) 339px;height:max(600px,calc(100dvh - 334px))}.panel{display:flex;flex-direction:column;min-width:0}.tools{padding:15px;border-bottom:1px solid var(--line)}.tools button{padding:6px 11px}.plot{position:relative;flex:1;overflow:hidden;background:radial-gradient(var(--dot) 1px,transparent 1px) 0 0/20px 20px,var(--plot)}.plot svg{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}.node{cursor:pointer;outline:none}.node:hover rect,.node:focus rect,.lit rect{fill:#047860;stroke:white;stroke-width:5}.node:hover text,.lit text{fill:var(--mint)}.tip{position:absolute;background:var(--panel);padding:10px 14px;box-shadow:0 6px 20px #0006;pointer-events:none;border-radius:9px;max-width:260px;border:1px solid var(--line);font-size:12px}.green{color:var(--mint)}.amber{color:var(--amber)}.blue{color:#8cbcff}.pad{padding:16px}.scroll{overflow:auto;min-height:0}input,select{min-width:0;max-width:100%}#filter{width:100%;margin-top:12px;background:var(--input)}.item{display:grid;width:100%;grid-template-columns:1fr 68px 70px;align-items:center;text-align:left;border:none;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:12px 15px;gap:4px;font-size:13px}.item b{text-align:right;font-variant-numeric:tabular-nums}.item small{display:block;font-size:11px}.item.head{background:var(--soft);color:var(--mut);font-size:11px;padding-block:8px}.legend{padding:11px 16px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}footer{margin-top:12px}dialog{width:min(1160px,97vw);max-width:98vw;max-height:94dvh;overflow:auto;padding:0;color:inherit}dialog::backdrop{background:#010712c9;backdrop-filter:blur(4px)}dialog .tools{background:var(--panel);position:sticky;top:0;z-index:2}.charts{grid-template-columns:1.45fr 1fr;margin:14px 0}.charts .card,.stat{background:var(--input)}.charts svg{display:block;width:100%}.charts .card{padding:16px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:9px 12px;border-bottom:1px solid var(--line)}th{color:var(--mut);background:var(--soft);font-weight:500}td button{padding:4px 9px}.bar{height:8px;border-radius:9px;background:var(--line);margin:6px 0 12px}.bar i{display:block;height:100%;border-radius:9px;background:var(--mint)}.bar i.bad{background:var(--amber)}.note{padding:12px 0;color:var(--mut);font-size:13px;overflow-wrap:anywhere}#status{color:var(--amber)}.tab{border:0;background:none;font-size:12px;padding:6px 10px}.on{background:var(--soft);color:var(--mint)}details{padding:10px;font-size:12px;color:var(--mut)}summary{cursor:pointer}.wide{width:100%}.gap{margin-top:14px}#mapbox:fullscreen{background:var(--plot)}
 @media(max-width:950px){.grid{grid-template-columns:1fr;height:auto}.panel{height:625px}.charts{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:10px}.stat b{font-size:20px}.tools{gap:6px;padding:10px}header{gap:8px}header .grow{min-width:65%}main{padding:10px}.pad{padding:12px}.panel:first-child{height:clamp(410px,88vw,760px)}}
 button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{border:1px solid var(--line);border-radius:14px;padding:12px 16px}main{padding:12px 0}.item{color:inherit}
 .empty{padding:28px 20px;text-align:center;margin-bottom:14px}.empty p{color:var(--mut);margin:6px auto 14px;max-width:560px}
+#series button{color:inherit}
+#switch{display:flex;overflow:auto;gap:8px;padding:0 0 14px}
+#switch button{white-space:nowrap;color:var(--mut);background:transparent;border-color:transparent;font-weight:600}
+#switch button:hover,#switch .active{background:var(--soft);color:var(--ice);border-color:var(--accent)}
+.ice{color:var(--ice)}
+.nlayout{display:grid;grid-template-columns:minmax(310px,31%) 1fr;gap:14px}
+#series{max-height:570px;overflow:auto}
+#series button{display:block;border:none;background:transparent;border-bottom:1px solid var(--line);border-radius:0;text-align:left;width:100%;padding:13px 16px;overflow-wrap:anywhere}
+#series button:hover,#series button.current{background:var(--soft);box-shadow:inset 3px 0 var(--ice)}
+#series small{display:block;margin-top:4px}
+#focus{min-width:0;padding:20px;background:var(--panel)}
+#focus h2{font-size:21px}
+#focus svg{width:100%;display:block;max-height:300px}
+#focus .stats{margin:16px 0;gap:9px}
+#focus .stat{padding:12px}
+#focus .stat b{font-size:21px}
+#neo .tag{border-radius:6px;background:var(--soft);padding:4px 9px;color:var(--ice);font-size:12px}
+#neo .notice{border-left:3px solid var(--ice);padding:10px 14px;background:var(--input);margin-top:14px}
+#neo details{font-size:13px;line-height:1.7}
+@media(max-width:1030px){.nlayout{grid-template-columns:1fr}#series{max-height:190px}#focus{padding:13px}#neo .tools{padding:12px}}
 .map-label{fill:var(--text);stroke:var(--plot)}
 </style></head><body>
-<header><div class="grow"><h2>Potencia óptica OTN</h2><small id="cut"></small></div><a class="btn" style="text-decoration:none" href="https://otn-potencia-ec-2912.perfecthull128.chatgpt.site" rel="noopener noreferrer" target="_blank" title="Ábrelo y pulsa Respaldar para traer el historial">Panel anterior ↗</a><button id="audit">Interconexiones</button><button id="backup">Respaldar</button><button class="primary" id="upload">↑ Importar Excel o respaldo</button><input type="file" multiple hidden id="file" accept=".xls,.xlsx,.json"></header>
-<main><div class="row legend card" id="strip" style="margin-bottom:12px"></div><div id="status" role="status"></div><section id="empty" class="card empty" hidden><h2>Carga tus datos</h2><p></p><button class="primary" id="emptyUpload">Importar archivo</button></section><div id="metrics" class="stats"></div><div class="grid">
+<header><div class="grow"><h2>Potencia óptica OTN</h2><small id="cut"></small></div><a class="btn" style="text-decoration:none" href="https://otn-potencia-ec-2912.perfecthull128.chatgpt.site" rel="noopener noreferrer" target="_blank" title="Ábrelo y pulsa Respaldar para traer el historial">Panel anterior ↗</a><button id="backup">Respaldar</button><button class="primary" id="upload">↑ Importar Excel o respaldo</button><input type="file" multiple hidden id="file" accept=".xls,.xlsx,.json"></header>
+<main><div class="row legend card" id="strip" style="margin-bottom:12px"></div><div id="status" role="status"></div><section id="empty" class="card empty" hidden><h2>Carga tus datos</h2><p></p><button class="primary" id="emptyUpload">Importar archivo</button></section><nav id="switch" aria-label="Secciones"><button id="topTab" class="active" onclick="location.hash='topologia'">Topología OTN</button><button id="neoTab" onclick="location.hash='neo-gear'">Neo Gear</button><button id="audit">Interconexiones</button><button onclick="historyList()">Históricos</button><button onclick="config()">Umbrales</button><button onclick="reportsPane()">Reportes</button></nav>
+<section id="neo" hidden>
+<div class="row" style="margin:6px 0 16px"><div class="grow"><h2 style="font-size:23px">Neo Gear <span class="tag">1.0</span></h2><p class="mut" id="neoCount"></p></div><span class="tag">Análisis estadístico · CUR diario</span><button onclick="exportNeo()">Exportar CSV</button></div>
+<div class="nlayout"><aside class="panel card"><div class="tools"><input id="neoQuery" type="search" placeholder="Ciudad, equipo o puerto" aria-label="Buscar tramo" oninput="paintNeo()" class="wide"><select id="neoMode" onchange="paintNeo()" class="wide"><option value="all">Todos los objetos</option><option value="ready">Tendencia vigente</option><option value="alert">Revisar pérdida o caída atípica</option><option value="past">Solo tendencia histórica</option><option value="short">Historial insuficiente</option></select></div><div id="series"></div></aside><article class="card" id="focus"></article></div>
+<details class="card gap pad"><summary>Cómo interpreta Neo Gear las mediciones</summary>
+<p>La tendencia usa entre 5 y 14 cierres diarios válidos consecutivos del mismo objeto. Si hay varios cierres de un día, se conserva el último. Un día ausente o inválido interrumpe la serie. Se muestra la última secuencia que termina en una lectura válida. Si el último dato es inválido o anterior al día más reciente del informe, el análisis queda como histórico.</p>
+<p>La pendiente es la mediana de las pendientes entre pares de puntos (Theil–Sen). Un signo negativo indica descenso. La pérdida es el mejor CUR válido registrado menos el último CUR válido. Una caída atípica requiere que el cierre caiga por debajo de la mediana de los cierres previos en al menos 0,50 dB o tres desviaciones absolutas medianas escaladas, el valor que sea mayor. Es una regla exploratoria independiente de los límites del receptor.</p>
+<p>La línea discontinua prolonga la pendiente desde el último dato vigente. No estima una probabilidad de falla. No se ha entrenado un modelo OTN y las señales estadísticas no envían correos.</p></details></section>
+<div id="topArea"><div id="metrics" class="stats"></div><div class="grid">
 <section id="mapbox" class="card panel"><div class="tools"><h2 class="grow">Topología OTN</h2><select id="find" aria-label="Ir a equipo"></select><button id="minus">−</button><button id="plus">+</button><button id="fit">Ajustar</button><button id="full" title="Pantalla completa">⛶</button></div><div class="plot" id="plot"><svg id="map" viewBox="0 0 2310 1640"></svg><div class="tip" hidden id="tip"></div></div><div class="legend row"><span class="green">● Bajo umbral</span><span>○ Sin comparación · 🟠 Advertencia · 🔴 Crítica</span><span class="grow"></span>Rueda para ampliar · Clic para ver detalle</div></section>
 <aside class="card panel"><div class="pad"><h2>Mejores potencias</h2><small>Por origen y puerto · CUR en dBm</small><input id="filter" placeholder="Buscar ciudad, tramo o puerto…"></div><div class="row" style="padding:0 14px 12px;gap:4px"><button class="tab on" id="all">Todos</button><button class="tab" id="valid">Con récord</button><button class="tab" id="missing">Sin válidos</button></div><div class="item head"><span>Origen → destino</span><b>Última</b><b>Récord</b></div><div id="list" class="scroll grow"></div><div class="legend"><span class="amber">● Inválida</span> · Excluida del récord y de los cambios validados.</div></aside></div>
-<footer><span class="grow" id="foot"></span><button id="help">Método y datos</button></footer></main>
+</div><footer><span class="grow" id="foot"></span><button id="help">Método y datos</button></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="title" class="grow"></h2><button onclick="modal.close()">Cerrar ×</button></div><div class="pad" id="body"></div></dialog>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,''),city=k=>N[k]?.[0]||'Sin asociar',name=k=>city(k).toLowerCase().replace(/(^| )\w/g,c=>c.toUpperCase()).replace('Dci','DCI'),num=x=>Number.isFinite(x)?x.toFixed(2):'—',ok=r=>r?.[7]==='Valid',date=r=>r?.[3].slice(0,10)||'',stamp=r=>r?r[3].slice(0,16):'Sin lectura',delta=(a,b)=>ok(a)&&ok(b)?(a[5]>b[5]?'+':'')+num(a[5]-b[5])+' dB':'—',shift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
@@ -66,7 +94,7 @@ function render(){
  $('metrics').innerHTML=stat('Equipos de origen',new Set(G.map(g=>g.eq)).size, Object.keys(N).filter(k=>local(k).length).length+' de '+Object.keys(N).length+' nodos con origen asociado')+stat('Tramos identificados',links.filter(covered).length+' / '+L.length,links.filter(l=>l.f.length&&l.r.length).length+' con registros en ambos sentidos')+stat('Objetos ópticos',G.length,G.filter(g=>g.best).length+' con al menos un dato válido')+stat('Lecturas válidas',rows.filter(ok).length+' / '+rows.length,(rows.length-rows.filter(ok).length)+' inválidas · '+new Set(rows.map(date)).size+' días')
  $('foot').textContent=!rows.length?'Los datos se procesan y guardan solo en este navegador.':'LSIOPCUR · '+date(rows[0])+' — '+latest+' · Datos importados, sin conexión en vivo. Color por pérdida relativa al récord. No confirma continuidad.'
  $('find').innerHTML='<option value="">Ir a equipo…</option>'+Object.keys(N).sort((a,b)=>city(a).localeCompare(city(b))).map(k=>'<option value="'+k+'">'+city(k)+(Object.keys(N).filter(j=>city(j)===city(k)).length>1?' · '+neighbors(k).length+(neighbors(k).length===1?' enlace':' enlaces'):'')+'</option>').join('')
- draw();listing();updateStrip()
+ draw();listing();updateStrip();screenNeo()
 }
 function listing(){
  let q=norm($('filter').value)
@@ -193,6 +221,70 @@ function report(){
  for(let g of sorted())t.push([city(g.a),city(g.b),g.o,g.last[3],g.last[5],g.last[7],g.best?.[5],loss(g),label[level(g)],...weekly(g,7),...weekly(g,30),settings.warn,settings.critical])
  download('\ufeff'+t.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-](?!\d)/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'OM_OTN_'+latest+'.csv','text/csv')
 }
+
+let neoData=[],neoKey=''
+function middle(a){let x=a.slice().sort((a,b)=>a-b),i=x.length>>1;return x.length%2?x[i]:(x[i-1]+x[i])/2}
+function analyzePort(g){
+ const daily=new Map(g.hist.map(r=>[date(r),r])),valid=[...daily.values()].filter(ok),last=valid.at(-1),run=[]
+ if(last)for(let i=0;i<14;i++){let v=daily.get(shift(date(last),i));if(!ok(v))break;run.unshift(v)}
+ const active=!!last&&last===g.last&&date(last)===latest,ready=run.length>=5
+ const drop=last?+(g.best[5]-last[5]).toFixed(4):null
+ let slope=null,limit=null,base=null,unusual=false,projection=[]
+ if(ready){
+ let pairs=[]
+ for(let i=0;i<run.length;i++)for(let j=0;j<i;j++)pairs.push((run[i][5]-run[j][5])/(i-j))
+ slope=middle(pairs)
+ let before=run.slice(0,-1).map(r=>r[5]);base=middle(before);limit=Math.max(.5,3*1.4826*middle(before.map(v=>Math.abs(v-base))))
+ unusual=base-last[5]+1e-8>=limit
+ if(active)projection=[1,2,3].map(i=>last[5]+slope*i)
+ }
+ const alert=active&&(drop>=settings.warn||unusual)
+ return {g,run,last,active,ready,drop,slope,base,limit,unusual,projection,alert,kind:!ready?'short':active?'ready':'past',count:valid.length}
+}
+function refreshNeo(){
+ neoData=G.map(analyzePort).sort((a,b)=>Number(b.alert)-Number(a.alert)||Number(b.ready&&b.active)-Number(a.ready&&a.active)||Number(b.ready)-Number(a.ready)||(b.drop??-1)-(a.drop??-1))
+ let n=k=>neoData.filter(x=>x.kind===k).length
+ $('neoCount').textContent=latest+'  ·  '+n('ready')+' tendencias vigentes  ·  '+n('past')+' históricas  ·  '+n('short')+' series insuficientes'
+ paintNeo()
+}
+function screenNeo(){
+ let on=location.hash==='#neo-gear'
+ $('neo').hidden=!on;$('topArea').hidden=on
+ $('neoTab').classList.toggle('active',on);$('topTab').classList.toggle('active',!on)
+ if(on){if(G.length)refreshNeo();else{$('neoCount').textContent='Importa datos para analizar tendencias.';$('series').innerHTML=$('focus').innerHTML=''}}
+}
+function paintNeo(){
+ let q=norm($('neoQuery').value),m=$('neoMode').value,a=neoData.filter(x=>(m==='all'||m===x.kind||(m==='alert'&&x.alert))&&norm(tag(x.g)+x.g.o+x.g.port).includes(q))
+ if(!a.length){$('series').innerHTML='';$('focus').innerHTML='<p class="mut">No hay series que coincidan con el filtro.</p>';return}
+ let v=a.find(x=>x.g.o===neoKey)||a[0];neoKey=v.g.o
+ let pos=$('series').scrollTop
+ $('series').innerHTML=a.map(x=>'<button class="'+(x===v?'current':'')+'" onclick="neoKey=G['+x.g.i+'].o;paintNeo()"><b>'+tag(x.g)+'</b><small>'+esc(x.g.port)+' · '+(x.alert?'Revisar':x.ready?(x.active?'Vigente':'Histórica'):'Serie '+x.run.length+'/5')+' · '+(x.last?date(x.last):'Sin válidos')+'</small></button>').join('')
+ $('series').scrollTop=pos
+ let {g,run,last,drop,slope,ready,active,unusual,projection,base,limit}=v
+ let message=!ready?'Faltan '+(5-run.length)+' cierres diarios válidos consecutivos para completar la serie mínima.':!active?'Tendencia histórica. Falta un cierre válido del último día para actualizar el análisis.':unusual?'Caída atípica. Verifica la lectura en el gestor y contrasta el extremo remoto.':drop>=settings.warn?'Pérdida sobre el umbral configurado. Revisa el tramo y su extremo remoto.':'Sin caída atípica según la regla estadística.'
+ $('focus').innerHTML='<div class="row"><h2 class="grow">'+tag(g)+'</h2><button onclick="detail('+g.i+')">Ver histórico ↗</button></div><p class="note">'+esc(g.o)+'</p><div class="stats">'+stat('Última válida',num(last?.[5]),last?stamp(last):'Sin datos')+stat('Mejor CUR',num(g.best?.[5]),'dBm · histórico')+stat('Pérdida',num(drop),'dB frente al récord')+stat('Pendiente',ready?num(slope):'—','dB/día · '+run.length+' cierres')+'</div><div class="row"><h3 class="grow">Potencia óptica · dBm</h3><small class="ice">● Observada</small>'+(projection.length?'<small>┄ Escenario lineal</small>':'')+'</div>'+(run.length?plotNeo(v):'<p class="note">El archivo contiene únicamente registros inválidos para este objeto.</p>')+'<div class="notice"><b class="'+(v.alert?'amber':'ice')+'">'+message+'</b>'+(ready?'<p class="mut">Mediana previa '+num(base)+' dBm · Caída mínima atípica '+num(limit)+' dB</p>':'')+'</div>'+(projection.length?'<p class="note">Si continúa la pendiente actual, los escenarios en dBm son</p><div class="row">'+projection.map((p,i)=>'<span class="tag">+'+(i+1)*24+' h &nbsp; '+num(p)+'</span>').join('')+'</div>':'')+'<p class="mut gap">Exploración estadística sin probabilidad de falla. La señal requiere validación operativa.</p>'
+}
+function plotNeo({run,projection}){
+ let values=run.map(r=>r[5]).concat(projection),n=values.length,lo=Math.min(...values)-.18,hi=Math.max(...values)+.18,x=i=>n===1?380:76+625*i/(n-1),y=v=>26+167*(hi-v)/(hi-lo)
+ let s='<svg viewBox="0 0 760 239" role="img" aria-label="Potencia diaria y escenario lineal">'
+ for(let j=0;j<=4;j++){let v=hi-j*(hi-lo)/4;s+='<path d="M66 '+y(v)+'H729" style="stroke:var(--line)"/><text x="4" y="'+(y(v)+4)+'" font-size="14" style="fill:var(--mut)">'+num(v)+'</text>'}
+ values.forEach((v,i)=>{let real=i<run.length,c=real?'var(--ice)':'var(--ice2)',t=real?date(run[i]).slice(5):'+'+24*(i-run.length+1)+'h'
+ if(i)s+='<path d="M'+x(i-1)+' '+y(values[i-1])+'L'+x(i)+' '+y(v)+'" fill="none" style="stroke:'+c+'" stroke-width="3" '+(real?'':'stroke-dasharray="7 6"')+'/>'
+ s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4.5" style="fill:'+c+'"><title>'+t+' · '+num(v)+' dBm</title></circle>'
+ if(!real||n<11||i%2===0)s+='<text x="'+x(i)+'" y="221" font-size="13" style="fill:'+c+'" text-anchor="middle">'+t+'</text>'})
+ return s+'</svg>'
+}
+function historyList(){
+ show('Históricos por equipo','<input type="search" id="hq" placeholder="Buscar por ciudad o puerto" class="wide"><div id="hlist" class="scroll gap"></div>')
+ $('hq').oninput=()=>{$('hlist').innerHTML=G.filter(g=>norm(g.o+tag(g)+g.port).includes(norm($('hq').value))).map(g=>'<button class="wide" onclick="detail('+g.i+')">'+tag(g)+' · '+esc(g.port)+' · '+g.hist.filter(ok).length+' válidas de '+g.hist.length+'</button>').join('')||'Sin resultados'};$('hq').oninput()
+}
+function reportsPane(){show('Reportes','<div class="row"><button onclick="report()">Informe O&amp;M</button><button onclick="csv()">Cobertura</button><button onclick="exportNeo()">Neo Gear</button><button onclick="rank()">Comparar períodos</button></div>')}
+function exportNeo(){
+ if(!G.length)return
+ let data=[['Objeto','Ultima valida','CUR dBm','Record dBm','Perdida dB','Dias seguidos','Tendencia dB por dia','Estado','Caida atipica','Escenario 24 h','Escenario 48 h','Escenario 72 h'],...G.map(analyzePort).map(v=>[v.g.o,stamp(v.last),num(v.last?.[5]),num(v.g.best?.[5]),num(v.drop),v.run.length,num(v.slope),!v.ready?'Insuficiente':v.active?'Vigente':'Historica',!v.ready?'—':v.unusual?'Si':'No',...[0,1,2].map(i=>num(v.projection[i]))])]
+ download('\ufeff'+data.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-](?!\d)/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'Neo_Gear_'+latest+'.csv','text/csv')
+}
+window.addEventListener('hashchange',screenNeo)
 
 start()
 </script></body></html>
