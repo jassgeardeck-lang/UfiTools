@@ -10,11 +10,11 @@ Versión estática para GitHub Pages. Revisa los catálogos de brigadas, regione
 7. La web intenta actualizar cada hora mientras esté abierta. Si el token ha vencido vuelve a conectar. El enlace y el token se mantienen solo en memoria. La casilla Recordar inventario guarda las filas en el navegador. Desconectar borra la copia local, no revoca permisos de Google.
 8. Los historiales y datos son locales al origen y al perfil. Los anteriores de localhost no se trasladan automáticamente. Los nombres de supervisores se sustituyeron por etiquetas regionales. No uses equipos compartidos para datos de clientes. Para probar sin publicar, desde esta carpeta ejecuta python3 -m http.server 8000 --bind 127.0.0.1 y abre http://127.0.0.1:8000/ . Google requiere registrar también ese origen si lo pruebas localmente.
 
-## Calculadora de cierre: categorías de tiempo
-Total de la falla = Cliente + Ufinet + Otros + No imputable. Total imputable = Cliente + Ufinet + Otros.
-Asignar tiempo a Cliente u Otros no lo excluye del SLA. «No imputable» exige una razón documentada; sin ella no se genera el cierre, y cuando no hay tiempo no imputable el cuadro indica «No aplica».
-Los cuadros guardados con el criterio anterior (no imputable = Cliente + Otros) conservan su texto y se marcan en el historial. Al editarlos se recalculan y el original queda como respaldo en el propio registro.
-Pruebas: `node cierre-checks.cjs` y `node checks.cjs`.
+## Calculadora de cierre: regla de tiempos
+Sigue la Calculadora Ticketing V4 (Excel). Total de la falla = Cliente + Otros + Ufinet. **No imputable = Cliente + Otros. Total imputable = Ufinet.** Son tiempos muertos (TM) los estados «Pendiente cliente» y «Suspendido».
+Si hay tiempo no imputable, la razón es obligatoria. Además se bloquean los huecos, superposiciones y tramos fuera de la incidencia, que el Excel no detecta.
+Los cuadros guardados el 01/01/2027 con una regla provisional aparecen como «Recalcular»; al editarlos y guardarlos se corrigen y el original queda como respaldo.
+Pruebas: `node cierre-checks.cjs` (incluye casos recalculados en el propio Excel) y `node checks.cjs`.
 
 ## Potencia OTN
 `otn.html` analiza informes XLS/XLSX de LSIOPCUR(dBm) 24-Hour: mapa, récord por puerto, pérdidas, comparativas, informe O&M y análisis de tendencias Neo Gear (pendiente Theil–Sen y caídas atípicas; exploratorio, no predice fallas). El repositorio no contiene mediciones ni el mapa de la red: se importan una vez desde un archivo JSON privado y quedan en IndexedDB del navegador. **No subas ese archivo ni los respaldos a este repositorio.** «Respaldar» descarga mapa e historial para otro equipo. También acepta los respaldos del panel anterior.

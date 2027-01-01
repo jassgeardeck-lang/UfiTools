@@ -67,8 +67,7 @@ const catalogos = {
   "responsables": [
     "Cliente",
     "Ufinet",
-    "Otros",
-    "No imputable"
+    "Otros"
   ],
   "plantillas": [
     {
@@ -148,10 +147,11 @@ function razonValida(v){
   return /[\p{L}\p{N}]/u.test(t)&&!/^(no\s+aplica|n\s*[\/.]?\s*a\.?|s\s*[\/.]\s*[an]\.?|ningun[oa]|sin\s+(raz[oó]n|motivo|justificaci[oó]n))\.?$/i.test(t);
 }
 const FALTA_RAZON="Registre la razón documentada del tiempo no imputable.";
-// Hasta el 01/01/2027 "no imputable" se guardaba como Cliente + Otros. Esos registros no cumplen la suma de cuatro categorías.
-function criterioAnterior(r){
-  if(!r||![r.total,r.cliente,r.otros,r.ufinet,r.noImputable].every(Number.isSafeInteger))return false;
-  return r.noImputable>0&&r.cliente+r.otros+r.ufinet===r.total&&r.noImputable===r.cliente+r.otros;
+// Regla de la Calculadora Ticketing V4 (Excel): no imputable = Cliente + Otros; total imputable = Ufinet.
+// Los cuadros guardados el 01/01/2027 con una regla provisional no la cumplen y deben recalcularse.
+function reglaDistinta(r){
+  if(!r||![r.total,r.cliente,r.otros,r.ufinet,r.noImputable,r.totalImputable].every(Number.isSafeInteger))return false;
+  return r.noImputable!==r.cliente+r.otros||r.totalImputable!==r.ufinet;
 }
 // Entradas civiles de Ecuador continental (GMT-5). No depende de la zona del navegador.
 function instante(local) {
@@ -187,7 +187,7 @@ function calcula(ticket, tramos, opciones={}) {
   const total=fin-inicio, modo=total<H24?"MENOR_24H":"MAYOR_IGUAL_24H";
   const corto=modo==="MENOR_24H";
   if(!Array.isArray(tramos)) throw new Error("Los tramos deben ser una lista.");
-  const acumulado={Cliente:0,Otros:0,Ufinet:0,"No imputable":0};
+  const acumulado={Cliente:0,Otros:0,Ufinet:0};
   const filas=[]; const advertencias=[]; let anterior=inicio, nTM=0;
   for(let i=0;i<tramos.length;i++){
     const r=tramos[i]||{}, n=i+1;
@@ -215,17 +215,12 @@ function calcula(ticket, tramos, opciones={}) {
   const suma=Object.values(acumulado).reduce((a,b)=>a+b,0);
   const faltante=total-suma;
   const coincide=filas.length>0&&faltante===0&&anterior===fin;
-  return {modo,inicio:civil(inicio),fin:civil(fin),total,suma,faltante,coincide,cliente:acumulado.Cliente,otros:acumulado.Otros,ufinet:acumulado.Ufinet,noImputable:acumulado["No imputable"],totalImputable:acumulado.Cliente+acumulado.Otros+acumulado.Ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),advertencias};
+  return {modo,inicio:civil(inicio),fin:civil(fin),total,suma,faltante,coincide,cliente:acumulado.Cliente,otros:acumulado.Otros,ufinet:acumulado.Ufinet,noImputable:acumulado.Cliente+acumulado.Otros,totalImputable:acumulado.Ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),advertencias};
 }
 function imputarTodo(ticket,responsable){
   if(responsable==="Cliente") return [{estado:"Pendiente cliente",fin:ticket.fin,responsable,motivo:"Sin intervención de Ufinet"}];
   if(responsable==="Ufinet") return [{estado:"En progreso",fin:ticket.fin,responsable,motivo:"Solucionado por Ufinet"}];
   if(responsable==="Otros") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:"Responsabilidad de tercero"}];
-  if(responsable==="No imputable") {
-    if(!razonValida(ticket.razonNoImputable)) throw new Error(FALTA_RAZON);
-    const razon=String(ticket.razonNoImputable).trim();
-    return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:razon,justificacion:razon}];
-  }
   throw new Error("Responsable inválido.");
 }
 function tituloCierre(ticket) {
@@ -320,7 +315,9 @@ const taxonomiaRaw = {
  "Equipo CPE":"Equipo inhibido|Equipo dañado (sin protección)|Apagado / Desconectado|Negociación / Acceso-Troncal|Mac-Address tabla corrupta|Condiciones físicas inadecuadas|Puerto LAN inhibido",
  "Fibra Óptica":"Daño de FO|Manipulación Errónea",
  "No Determinada":"Sin acciones correctivas|Reestablece sin intervención|Pruebas exitosas|Mediciones FO completas",
- "Red LAN / NNI (Cliente)":"Puerto Caído/Intermitente|No mac-address / tráfico|Saturación|Equipo Desconectado/Apagado|Configuraciónes erróneas|CRC Puerto cliente|Otros|Loop/Broadcast/Multicast/DDoS",
+ "Red LAN / NNI (Cliente)":"Puerto Caído/Intermitente|No mac-address / tráfico|Saturación|Equipo Desconectado/Apagado|Configuraciónes erróneas|CRC Puerto cliente|Otros|Loop/Broadcast/Multicast/DDoS|IP / Lista negra|Soporte red interna de cliente",
+ "Aplicaciones externas":"Facebook",
+ "Llamada no efectiva":"Visita fallida",
  "Solicitudes":"Gráficas de consumo|Información de enlace|Certificación|Portal de monitoreo (Agregar y/o modificar)|DNS / PRTG / Dominio|Solicitud área comercial/PM|Modificación sesiones BGP|Revisión de CPE|Reacomodo Equipo o FO|Otros",
  "No Aplica":"Ticket Duplicado|Mal Reporte|Servicio Suspendido/Cancelado|Servicio en implementación|VM Notificada|Sin accesos o respuesta|Servidores de Monitoreo/Gestión"},
  "Red Externa":{}
@@ -342,12 +339,12 @@ function eventosTicket(ticket,eventos=[],opciones={}){
  const errores=[],advertencias=[],originales=[],filas=[];
  if(opciones.asignacionTotal){
   const responsable=opciones.asignacionTotal;
-  if(!["Cliente","Otros","Ufinet","No imputable"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
-  const cliente=responsable==="Cliente"?total:0, otros=responsable==="Otros"?total:0, ufinet=responsable==="Ufinet"?total:0, noImputable=responsable==="No imputable"?total:0;
-  if(noImputable&&!razonValida(ticket.razonNoImputable))errores.push(FALTA_RAZON);
+  if(!["Cliente","Ufinet"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
+  const cliente=responsable==="Cliente"?total:0, ufinet=total-cliente, [fila]=imputarTodo(ticket,responsable);
+  if(cliente&&!razonValida(ticket.razonNoImputable))errores.push(FALTA_RAZON);
   const ok=errores.length===0;
-  filas.push({n:1,inicio:civil(a),fin:civil(b),segundos:total,responsable,tm:"",inferido:false});
-  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,tiemposValidos:true,coincide:ok,listo:ok,cliente,otros,ufinet,noImputable,totalImputable:total-noImputable,filas,tiemposMuertos:[],originales,errores,advertencias};
+  filas.push({n:1,estado:fila.estado,inicio:civil(a),fin:civil(b),segundos:total,responsable,motivo:fila.motivo,tm:cliente?"TM1":"",inferido:false});
+  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,tiemposValidos:true,coincide:ok,listo:ok,cliente,otros:0,ufinet,noImputable:cliente,totalImputable:ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),originales,errores,advertencias};
  }
  const input=eventos.map((r,i)=>{
   try {
@@ -357,20 +354,20 @@ function eventosTicket(ticket,eventos=[],opciones={}){
    const ini=instante(r.inicio),fin=instante(r.fin);
    if(fin<=ini)throw new Error("Intervalo vacío o invertido.");
    if(ini<a||fin>b)throw new Error("Intervalo fuera de la incidencia.");
-   if(responsable==="No imputable"&&!razonValida(motivo))throw new Error("Indique el motivo documentado del tiempo no imputable.");
-   if(responsable!=="Ufinet"&&!motivo)throw new Error("Indique el motivo de la asignación a "+responsable+".");
-   if(responsable==="No imputable"&&["En diagnóstico","En progreso","Escalado al proveedor"].includes(estado)&&!razonValida(r.justificacion))throw new Error("Justifique el descuento de este estado; un escalamiento no basta para descontar tiempo.");
+   if(responsable!=="Ufinet"&&!motivo)throw new Error("Indique el motivo del tiempo de "+responsable+".");
+   if(["Suspendido","Pendiente cliente"].includes(estado)&&!motivo)throw new Error("El tiempo muerto requiere motivo.");
+   if(responsable!=="Ufinet"&&["En diagnóstico","En progreso","Escalado al proveedor"].includes(estado)&&!razonValida(r.justificacion))throw new Error("Justifique el descuento de este estado; un escalamiento no basta para descontar tiempo.");
    if(responsable==="Ufinet"&&["Suspendido","Pendiente cliente"].includes(estado))advertencias.push("Evento "+(i+1)+": estado de espera imputado a Ufinet; confirmar criterio.");
    const row={id:r.id||"E"+(i+1),estado,responsable,motivo,justificacion:String(r.justificacion||""),ini,fin};
    originales.push({...r,estado,responsable,motivo,inicio:civil(ini),fin:civil(fin)});
    return row;
   }catch(e){errores.push("Evento "+(i+1)+": "+e.message);return null}
  }).filter(Boolean).sort((x,y)=>x.ini-y.ini||x.fin-y.fin);
- const sumas={Cliente:0,Otros:0,Ufinet:0,"No imputable":0};let cursor=a, tm=0;
+ const sumas={Cliente:0,Otros:0,Ufinet:0};let cursor=a, tm=0;
  const poner=(inicio,fin,estado,responsable,motivo,extra={})=>{
   if(fin<=inicio)return;
   sumas[responsable]+=fin-inicio;
-  filas.push({n:filas.length+1,estado,responsable,motivo,inicio:civil(inicio),fin:civil(fin),segundos:fin-inicio,tm:responsable!=="Ufinet"?"TM"+(++tm):"",...extra});
+  filas.push({n:filas.length+1,estado,responsable,motivo,inicio:civil(inicio),fin:civil(fin),segundos:fin-inicio,tm:["Pendiente cliente","Suspendido"].includes(estado)?"TM"+(++tm):"",...extra});
  };
  let huecos=0;
  for(let x of input){
@@ -384,7 +381,7 @@ function eventosTicket(ticket,eventos=[],opciones={}){
   cursor=x.fin;
  }
  if(cursor<b){huecos+=b-cursor;if(metodo==="eventos")poner(cursor,b,"En progreso","Ufinet","Tiempo residual",{inferido:true});else errores.push("Falta el tramo final.");}
- const noImputable=sumas["No imputable"],totalImputable=sumas.Cliente+sumas.Otros+sumas.Ufinet,suma=totalImputable+noImputable;
+ const noImputable=sumas.Cliente+sumas.Otros,totalImputable=sumas.Ufinet,suma=totalImputable+noImputable;
  if(metodo==="eventos"&&huecos>0&&!opciones.confirmarResidual)advertencias.push("Confirme que los períodos sin evento corresponden a Ufinet.");
  // Seguimiento: el contador se contrasta; no reemplaza fechas de eventos.
  if(opciones.segundosSuspendidosSeguimiento!==undefined){
@@ -429,15 +426,15 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  ];
  const tms=r.tiemposMuertos.map(x=>[x.tm,intervalo(x.inicio)+" - "+intervalo(x.fin),x.responsable+" / "+x.motivo]);
  const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?(String(ticket.razonNoImputable||"").trim()):"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
- const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),...(opciones.asignacionTotal?[]:["TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"])]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
+ const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),"TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
  const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const td=(s,span=1,style="")=>'<td colspan="'+span+'" style="border:1px solid #64748b;padding:7px;white-space:pre-wrap;'+style+'">'+e(s)+'</td>';
  const r2=([k,v],i)=>"<tr>"+td(k,2,i>=3&&i<=8?"font-weight:600":"")+td(v,1,i>=4&&i<=6?"background:#e8f4e7":i>=7&&i<=8?"background:#e6effa":"")+"</tr>";
- const tablaHTML='<table style="border-collapse:collapse;font:13px Arial;color:#111827;width:100%"><thead><tr>'+td(titulo,3,"font-weight:700;text-align:center;background:#f1f5f9")+'</tr></thead><tbody>'+resumen.map(r2).join("")+(opciones.asignacionTotal?"":"<tr>"+["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"].map(s=>td(s,1,"font-weight:700;background:#f1f5f9")).join("")+"</tr>"+(tms.length?tms.map(x=>"<tr>"+x.map(s=>td(s)).join("")+"</tr>").join(""):"<tr>"+td("Sin tiempos muertos",3)+"</tr>"))+final.map(r2).join("")+"</tbody></table>";
+ const tablaHTML='<table style="border-collapse:collapse;font:13px Arial;color:#111827;width:100%"><thead><tr>'+td(titulo,3,"font-weight:700;text-align:center;background:#f1f5f9")+'</tr></thead><tbody>'+resumen.map(r2).join("")+("<tr>"+["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"].map(s=>td(s,1,"font-weight:700;background:#f1f5f9")).join("")+"</tr>"+(tms.length?tms.map(x=>"<tr>"+x.map(s=>td(s)).join("")+"</tr>").join(""):"<tr>"+td("Sin tiempos muertos",3)+"</tr>"))+final.map(r2).join("")+"</tbody></table>";
  const cleanTSV=y=>{const v=String(y).replace(/[\r\n\t]+/g," ");return /^[\s]*[=+@-]/.test(v)?"'"+v:v};
- const tsv=[[titulo],...resumen,...(opciones.asignacionTotal?[]:[["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]])]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
+ const tsv=[[titulo],...resumen,["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
  return {texto,tablaHTML,tsv,resumen,tms,final,registro:{ticket:{...ticket,causa},eventos:r.originales,alternativas:opciones,resultado:r,creadoEn:new Date().toISOString()}};
 }
-const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,razonValida,criterioAnterior,eventosTicket,salidaCierre};
+const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,razonValida,reglaDistinta,eventosTicket,salidaCierre};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.TicketingNOC=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
