@@ -19,3 +19,6 @@ Pruebas: `node cierre-checks.cjs` y `node checks.cjs`.
 ## Potencia OTN
 `otn.html` analiza informes XLS/XLSX de LSIOPCUR(dBm) 24-Hour: mapa, récord por puerto, pérdidas, comparativas, informe O&M y análisis de tendencias Neo Gear (pendiente Theil–Sen y caídas atípicas; exploratorio, no predice fallas). El repositorio no contiene mediciones ni el mapa de la red: se importan una vez desde un archivo JSON privado y quedan en IndexedDB del navegador. **No subas ese archivo ni los respaldos a este repositorio.** «Respaldar» descarga mapa e historial para otro equipo. También acepta los respaldos del panel anterior.
 Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-checks.cjs`.
+
+### Base compartida de Potencia OTN
+Con un enlace del equipo (`#otn=…`) todos ven el mismo mapa e historial, guardados en Supabase. El esquema está en `supabase/otn.sql`: las tablas no se exponen y cada llamada exige la clave del enlace, de la que solo se guarda su huella SHA-256. Hay dos tipos, «ver» y «editar» (sube informes y cambia umbrales). Para retirar un enlace, borra su fila de `otn.access`. **No publiques los enlaces ni las claves en este repositorio.**
