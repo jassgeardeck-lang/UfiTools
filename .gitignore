@@ -1,0 +1,7 @@
+# Datos privados de la red: nunca se publican
+OTN_*.json
+OTN_*.csv
+OM_OTN_*.csv
+Cobertura_OTN*.csv
+*.xls
+*.xlsx

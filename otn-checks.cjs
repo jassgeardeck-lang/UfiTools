@@ -1,0 +1,11 @@
+// El código publicado no debe llevar mediciones ni el mapa de la red.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync('otn.html','utf8'),index=fs.readFileSync('index.html','utf8')
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1])
+assert(!/-OSC:\d|Optico\d?-Shelf|\d+AST\d/.test(html),'hay objetos medidos en otn.html')
+assert(!/\[\s*"[A-Z][A-Z .]+",\s*\d+,\s*\d+\s*\]/.test(html),'hay nodos del mapa en otn.html')
+assert(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(html),'otn.html no debe enviar datos')
+assert(!fs.readdirSync('.').some(f=>/^OTN_.*\.(json|csv)$/i.test(f)),'hay un archivo de datos en la carpeta')
+assert(index.includes('data-page="otn"')&&index.includes('id="otnFrame"'))
+assert.equal(typeof require('./xlsx-sheetjs.js').read,'function')
+console.log('OK · OTN sin datos de red, sin envíos y enlazado')

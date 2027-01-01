@@ -15,3 +15,7 @@ Total de la falla = Cliente + Ufinet + Otros + No imputable. Total imputable = C
 Asignar tiempo a Cliente u Otros no lo excluye del SLA. «No imputable» exige una razón documentada; sin ella no se genera el cierre, y cuando no hay tiempo no imputable el cuadro indica «No aplica».
 Los cuadros guardados con el criterio anterior (no imputable = Cliente + Otros) conservan su texto y se marcan en el historial. Al editarlos se recalculan y el original queda como respaldo en el propio registro.
 Pruebas: `node cierre-checks.cjs` y `node checks.cjs`.
+
+## Potencia OTN
+`otn.html` analiza informes XLS/XLSX de LSIOPCUR(dBm) 24-Hour: mapa, récord por puerto, pérdidas, comparativas e informe O&M. El repositorio no contiene mediciones ni el mapa de la red: se importan una vez desde un archivo JSON privado y quedan en IndexedDB del navegador. **No subas ese archivo ni los respaldos a este repositorio.** «Respaldar» descarga mapa e historial para otro equipo. También acepta los respaldos del panel anterior.
+Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-checks.cjs`.
