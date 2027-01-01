@@ -156,7 +156,7 @@ function readExcel(bytes){
  return out
 }
 // Base del equipo. La URL y la clave publicable no dan acceso por sí solas: cada llamada exige la clave del enlace.
-const TEAM={url:'',key:''},TEAM_KEY='noc.ufinet.v4.otnKey'
+const TEAM={url:'https://dpgnkjkytyvxptckgwqz.supabase.co',key:'sb_publishable_CY2rFtHTjMewgprxxXjIBQ_ICuj_EaJ'},TEAM_KEY='noc.ufinet.v4.otnKey'
 let teamKey='',role='',revision=-1,offline=false
 function readKey(){
  const m=location.hash.match(/^#otn=([a-f0-9]{64})$/)
