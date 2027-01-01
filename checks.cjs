@@ -20,9 +20,5 @@ assert.equal(dateInput('2026/12/20 04:35 GMT-5'),'2026-12-20T04:35')
 assert.equal(dateInput(dateText('2026-12-20T04:35')),'2026-12-20T04:35')
 const h=handoffText();assert(/Pendientes en curso.*T2.*T1.*Otros pendientes.*T0.*T3/s.test(h))
 console.log('OK')`)
-let field={value:'',dispatchEvent(e){assert.equal(e.type,'input')}},btn={},allow=false;
-new Function('$','confirm',calc.slice(calc.indexOf('$("razonNA").onclick'),calc.indexOf('$("add").onclick')))(k=>k==='razon'?field:btn,()=>allow);
-for(let v of ['','S/N','S/A','No aplica']){field.value=v;btn.onclick();assert.equal(field.value,'No aplica')}
-field.value='Detalle';btn.onclick();assert.equal(field.value,'Detalle');allow=true;btn.onclick()
-const out=a.salidaCierre({...t,razonNoImputable:field.value},[],{asignacionTotal:'Cliente'})
-assert.equal(out.registro.ticket.razonNoImputable,'No aplica');assert(out.texto.includes('Razón de tiempo no imputable: No aplica'));console.log('No aplica OK')
+// Sin tiempo no imputable la razón es siempre «No aplica», aunque llegue texto.
+for(const razonNoImputable of ['','No aplica','Texto anterior'])assert(a.salidaCierre({...t,razonNoImputable},[],{asignacionTotal:'Cliente'}).texto.includes('Razón de tiempo no imputable: No aplica'));console.log('No aplica OK')

@@ -142,6 +142,17 @@ const motivosCliente = ["Acceso","Monitoreo","Pendiente validación","Visita Té
 const motivosOtros = ["Mal clima","Manifestaciones","Trabajos de terceros","Desastres naturales","Inseguridad","Riesgo eléctrico","Problemas de acceso","Pendiente repuesto","Problemas Político/Sociales","Incendios","Validación comercial","Enviando a Ingeniería","Otros"];
 const predeterminado = {"En diagnóstico":"Ufinet","En progreso":"Ufinet","Escalado al proveedor":"Ufinet","Pendiente cliente":"Cliente","Suspendido":"Otros"};
 const H24 = 86400;
+// Una exclusión del SLA exige una razón documentada; "No aplica", "S/N" o "-" no documentan nada.
+function razonValida(v){
+  const t=String(v??"").trim();
+  return /[\p{L}\p{N}]/u.test(t)&&!/^(no\s+aplica|n\s*[\/.]?\s*a\.?|s\s*[\/.]\s*[an]\.?|ningun[oa]|sin\s+(raz[oó]n|motivo|justificaci[oó]n))\.?$/i.test(t);
+}
+const FALTA_RAZON="Registre la razón documentada del tiempo no imputable.";
+// Hasta el 01/01/2027 "no imputable" se guardaba como Cliente + Otros. Esos registros no cumplen la suma de cuatro categorías.
+function criterioAnterior(r){
+  if(!r||![r.total,r.cliente,r.otros,r.ufinet,r.noImputable].every(Number.isSafeInteger))return false;
+  return r.noImputable>0&&r.cliente+r.otros+r.ufinet===r.total&&r.noImputable===r.cliente+r.otros;
+}
 // Entradas civiles de Ecuador continental (GMT-5). No depende de la zona del navegador.
 function instante(local) {
   const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?$/.exec(String(local ?? ""));
@@ -176,7 +187,7 @@ function calcula(ticket, tramos, opciones={}) {
   const total=fin-inicio, modo=total<H24?"MENOR_24H":"MAYOR_IGUAL_24H";
   const corto=modo==="MENOR_24H";
   if(!Array.isArray(tramos)) throw new Error("Los tramos deben ser una lista.");
-  const acumulado={Cliente:0,Otros:0,Ufinet:0};
+  const acumulado={Cliente:0,Otros:0,Ufinet:0,"No imputable":0};
   const filas=[]; const advertencias=[]; let anterior=inicio, nTM=0;
   for(let i=0;i<tramos.length;i++){
     const r=tramos[i]||{}, n=i+1;
@@ -204,13 +215,17 @@ function calcula(ticket, tramos, opciones={}) {
   const suma=Object.values(acumulado).reduce((a,b)=>a+b,0);
   const faltante=total-suma;
   const coincide=filas.length>0&&faltante===0&&anterior===fin;
-  return {modo,inicio:civil(inicio),fin:civil(fin),total,suma,faltante,coincide,cliente:acumulado.Cliente,otros:acumulado.Otros,ufinet:acumulado.Ufinet,noImputable:acumulado.Cliente+acumulado.Otros,totalImputable:acumulado.Ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),advertencias};
+  return {modo,inicio:civil(inicio),fin:civil(fin),total,suma,faltante,coincide,cliente:acumulado.Cliente,otros:acumulado.Otros,ufinet:acumulado.Ufinet,noImputable:acumulado["No imputable"],totalImputable:acumulado.Cliente+acumulado.Otros+acumulado.Ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),advertencias};
 }
 function imputarTodo(ticket,responsable){
   if(responsable==="Cliente") return [{estado:"Pendiente cliente",fin:ticket.fin,responsable,motivo:"Sin intervención de Ufinet"}];
   if(responsable==="Ufinet") return [{estado:"En progreso",fin:ticket.fin,responsable,motivo:"Solucionado por Ufinet"}];
   if(responsable==="Otros") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:"Responsabilidad de tercero"}];
-  if(responsable==="No imputable") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:"Exclusión de SLA justificada"}];
+  if(responsable==="No imputable") {
+    if(!razonValida(ticket.razonNoImputable)) throw new Error(FALTA_RAZON);
+    const razon=String(ticket.razonNoImputable).trim();
+    return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:razon,justificacion:razon}];
+  }
   throw new Error("Responsable inválido.");
 }
 function tituloCierre(ticket) {
@@ -220,6 +235,7 @@ function tituloCierre(ticket) {
 function cierre(ticket,resultado,opciones={}) {
   if(!resultado.coincide) throw new Error("No se puede generar el cierre: falta distribuir "+duracion(resultado.faltante,true)+".");
   if(!String(ticket.tt??"").trim()) throw new Error("Ingrese el identificador del ticket.");
+  if(resultado.noImputable&&!razonValida(ticket.razonNoImputable)) throw new Error(FALTA_RAZON);
   const largo=resultado.modo==="MAYOR_IGUAL_24H", d=s=>duracion(s,largo);
   const conSegundos=resultado.filas.some(f=>f.inicio.slice(-2)!=="00"||f.fin.slice(-2)!=="00");
   const formatoTm=ts=>largo?fecha(ts,conSegundos):hora(ts,conSegundos);
@@ -236,7 +252,7 @@ function cierre(ticket,resultado,opciones={}) {
     ...resultado.tiemposMuertos.map(r=>[r.tm,formatoTm(instante(r.inicio))+" - "+formatoTm(instante(r.fin)),r.responsable+" / "+r.motivo]),
     ["Causa de la falla",ticket.causa||""],
     ["Solución",ticket.solucion||""],
-    ["Razón de Tiempo no imputable",ticket.razonNoImputable||""],
+    ["Razón de Tiempo no imputable",resultado.noImputable?String(ticket.razonNoImputable).trim():"No aplica"],
     ["Lugar del daño (Coordenadas)",ticket.coordenadas||""],
     ["Brigada",ticket.brigada||""],
     ["Ámbito de la falla",ticket.ambito||""]
@@ -328,9 +344,10 @@ function eventosTicket(ticket,eventos=[],opciones={}){
   const responsable=opciones.asignacionTotal;
   if(!["Cliente","Otros","Ufinet","No imputable"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
   const cliente=responsable==="Cliente"?total:0, otros=responsable==="Otros"?total:0, ufinet=responsable==="Ufinet"?total:0, noImputable=responsable==="No imputable"?total:0;
-  if(noImputable&&!String(ticket.razonNoImputable||"").trim())throw new Error("Registre la razón de tiempo no imputable.");
+  if(noImputable&&!razonValida(ticket.razonNoImputable))errores.push(FALTA_RAZON);
+  const ok=errores.length===0;
   filas.push({n:1,inicio:civil(a),fin:civil(b),segundos:total,responsable,tm:"",inferido:false});
-  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,coincide:true,listo:true,cliente,otros,ufinet,noImputable,totalImputable:total-noImputable,filas,tiemposMuertos:[],originales,errores,advertencias};
+  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,tiemposValidos:true,coincide:ok,listo:ok,cliente,otros,ufinet,noImputable,totalImputable:total-noImputable,filas,tiemposMuertos:[],originales,errores,advertencias};
  }
  const input=eventos.map((r,i)=>{
   try {
@@ -340,8 +357,9 @@ function eventosTicket(ticket,eventos=[],opciones={}){
    const ini=instante(r.inicio),fin=instante(r.fin);
    if(fin<=ini)throw new Error("Intervalo vacío o invertido.");
    if(ini<a||fin>b)throw new Error("Intervalo fuera de la incidencia.");
-   if(responsable!=="Ufinet"&&!motivo)throw new Error("Indique motivo del tiempo no imputable.");
-   if(responsable!=="Ufinet"&&["En diagnóstico","En progreso","Escalado al proveedor"].includes(estado)&&!String(r.justificacion||"").trim())throw new Error("Justifique el descuento de este estado; un escalamiento no basta para descontar tiempo.");
+   if(responsable==="No imputable"&&!razonValida(motivo))throw new Error("Indique el motivo documentado del tiempo no imputable.");
+   if(responsable!=="Ufinet"&&!motivo)throw new Error("Indique el motivo de la asignación a "+responsable+".");
+   if(responsable==="No imputable"&&["En diagnóstico","En progreso","Escalado al proveedor"].includes(estado)&&!razonValida(r.justificacion))throw new Error("Justifique el descuento de este estado; un escalamiento no basta para descontar tiempo.");
    if(responsable==="Ufinet"&&["Suspendido","Pendiente cliente"].includes(estado))advertencias.push("Evento "+(i+1)+": estado de espera imputado a Ufinet; confirmar criterio.");
    const row={id:r.id||"E"+(i+1),estado,responsable,motivo,justificacion:String(r.justificacion||""),ini,fin};
    originales.push({...r,estado,responsable,motivo,inicio:civil(ini),fin:civil(fin)});
@@ -367,7 +385,6 @@ function eventosTicket(ticket,eventos=[],opciones={}){
  }
  if(cursor<b){huecos+=b-cursor;if(metodo==="eventos")poner(cursor,b,"En progreso","Ufinet","Tiempo residual",{inferido:true});else errores.push("Falta el tramo final.");}
  const noImputable=sumas["No imputable"],totalImputable=sumas.Cliente+sumas.Otros+sumas.Ufinet,suma=totalImputable+noImputable;
- if(noImputable&&!String(ticket.razonNoImputable||"").trim())errores.push("Registre la razón de tiempo no imputable.");
  if(metodo==="eventos"&&huecos>0&&!opciones.confirmarResidual)advertencias.push("Confirme que los períodos sin evento corresponden a Ufinet.");
  // Seguimiento: el contador se contrasta; no reemplaza fechas de eventos.
  if(opciones.segundosSuspendidosSeguimiento!==undefined){
@@ -377,9 +394,12 @@ function eventosTicket(ticket,eventos=[],opciones={}){
    if(segSusp!==opciones.segundosSuspendidosSeguimiento)errores.push("El tiempo de estados de espera no coincide con el seguimiento: "+duracion(segSusp)+" frente a "+duracion(opciones.segundosSuspendidosSeguimiento)+".");
   }
  }
- const coincide=errores.length===0&&suma===total;
+ // Los tiempos pueden cuadrar aunque falte la razón; el cierre queda bloqueado igualmente.
+ const tiemposValidos=errores.length===0&&suma===total&&filas.reduce((n,f)=>n+f.segundos,0)===total;
+ if(noImputable&&!razonValida(ticket.razonNoImputable))errores.push(FALTA_RAZON);
+ const coincide=errores.length===0&&tiemposValidos;
  const confirmado=metodo==="cronologico"||huecos===0||opciones.confirmarResidual===true;
- return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma,faltante:total-suma,coincide,listo:coincide&&confirmado,cliente:sumas.Cliente,otros:sumas.Otros,ufinet:sumas.Ufinet,noImputable,totalImputable,filas,tiemposMuertos:filas.filter(f=>f.tm),originales,errores,advertencias};
+ return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma,faltante:total-suma,tiemposValidos,coincide,listo:coincide&&confirmado,cliente:sumas.Cliente,otros:sumas.Otros,ufinet:sumas.Ufinet,noImputable,totalImputable,filas,tiemposMuertos:filas.filter(f=>f.tm),originales,errores,advertencias};
 }
 function salidaCierre(ticket,eventos=[],opciones={}){
  const r=eventosTicket(ticket,eventos,opciones);
@@ -405,7 +425,7 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  const resumen=[
  ["Ticket",tt],["Hora inicio de la incidencia",stamp(r.inicio)],["Hora fin de la incidencia",stamp(r.fin)],
  ["Tiempo total de la falla",d(r.total)],["Tiempo imputable a Cliente",d(r.cliente)],["Tiempo imputable a Otros",d(r.otros)],
- ["Tiempo no imputable",d(r.noImputable)],["Tiempo imputable a Ufinet",d(r.ufinet)],["Tiempo total imputable",d(r.totalImputable)],["Tiempo total imputable",d(r.totalImputable)]
+ ["Tiempo no imputable",d(r.noImputable)],["Tiempo imputable a Ufinet",d(r.ufinet)],["Tiempo total imputable",d(r.totalImputable)]
  ];
  const tms=r.tiemposMuertos.map(x=>[x.tm,intervalo(x.inicio)+" - "+intervalo(x.fin),x.responsable+" / "+x.motivo]);
  const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?(String(ticket.razonNoImputable||"").trim()):"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
@@ -418,6 +438,6 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  const tsv=[[titulo],...resumen,...(opciones.asignacionTotal?[]:[["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]])]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
  return {texto,tablaHTML,tsv,resumen,tms,final,registro:{ticket:{...ticket,causa},eventos:r.originales,alternativas:opciones,resultado:r,creadoEn:new Date().toISOString()}};
 }
-const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,eventosTicket,salidaCierre};
+const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,razonValida,criterioAnterior,eventosTicket,salidaCierre};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.TicketingNOC=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

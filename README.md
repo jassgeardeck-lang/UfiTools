@@ -9,3 +9,9 @@ Versión estática para GitHub Pages. Revisa los catálogos de brigadas, regione
 6. En Buscador de nodos > Conectar hoja privada introduce el ID público de cliente OAuth, enlace o ID de Google Sheets y nombre exacto de la pestaña. Si lo omites se usa la primera. Pulsa Conectar y autoriza una cuenta con permiso de lectura. Si el navegador bloquea la primera ventana vuelve a pulsar. Google o tu administrador pueden exigir aprobación. La hoja debe ser nativa de Sheets. Se consulta A:ZZ y se conservan solo las tres columnas. No se publica la hoja.
 7. La web intenta actualizar cada hora mientras esté abierta. Si el token ha vencido vuelve a conectar. El enlace y el token se mantienen solo en memoria. La casilla Recordar inventario guarda las filas en el navegador. Desconectar borra la copia local, no revoca permisos de Google.
 8. Los historiales y datos son locales al origen y al perfil. Los anteriores de localhost no se trasladan automáticamente. Los nombres de supervisores se sustituyeron por etiquetas regionales. No uses equipos compartidos para datos de clientes. Para probar sin publicar, desde esta carpeta ejecuta python3 -m http.server 8000 --bind 127.0.0.1 y abre http://127.0.0.1:8000/ . Google requiere registrar también ese origen si lo pruebas localmente.
+
+## Calculadora de cierre: categorías de tiempo
+Total de la falla = Cliente + Ufinet + Otros + No imputable. Total imputable = Cliente + Ufinet + Otros.
+Asignar tiempo a Cliente u Otros no lo excluye del SLA. «No imputable» exige una razón documentada; sin ella no se genera el cierre, y cuando no hay tiempo no imputable el cuadro indica «No aplica».
+Los cuadros guardados con el criterio anterior (no imputable = Cliente + Otros) conservan su texto y se marcan en el historial. Al editarlos se recalculan y el original queda como respaldo en el propio registro.
+Pruebas: `node cierre-checks.cjs` y `node checks.cjs`.
