@@ -67,7 +67,8 @@ const catalogos = {
   "responsables": [
     "Cliente",
     "Ufinet",
-    "Otros"
+    "Otros",
+    "No imputable"
   ],
   "plantillas": [
     {
@@ -208,7 +209,8 @@ function calcula(ticket, tramos, opciones={}) {
 function imputarTodo(ticket,responsable){
   if(responsable==="Cliente") return [{estado:"Pendiente cliente",fin:ticket.fin,responsable,motivo:"Sin intervención de Ufinet"}];
   if(responsable==="Ufinet") return [{estado:"En progreso",fin:ticket.fin,responsable,motivo:"Solucionado por Ufinet"}];
-  if(responsable==="Otros") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:""}]; // completar motivo; extra propuesto
+  if(responsable==="Otros") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:"Responsabilidad de tercero"}];
+  if(responsable==="No imputable") return [{estado:"Suspendido",fin:ticket.fin,responsable,motivo:"Exclusión de SLA justificada"}];
   throw new Error("Responsable inválido.");
 }
 function tituloCierre(ticket) {
@@ -324,10 +326,11 @@ function eventosTicket(ticket,eventos=[],opciones={}){
  const errores=[],advertencias=[],originales=[],filas=[];
  if(opciones.asignacionTotal){
   const responsable=opciones.asignacionTotal;
-  if(!["Cliente","Ufinet"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
-  const cliente=responsable==="Cliente"?total:0, ufinet=total-cliente;
+  if(!["Cliente","Otros","Ufinet","No imputable"].includes(responsable)||eventos.length)throw new Error("La asignación total no admite eventos.");
+  const cliente=responsable==="Cliente"?total:0, otros=responsable==="Otros"?total:0, ufinet=responsable==="Ufinet"?total:0, noImputable=responsable==="No imputable"?total:0;
+  if(noImputable&&!String(ticket.razonNoImputable||"").trim())throw new Error("Registre la razón de tiempo no imputable.");
   filas.push({n:1,inicio:civil(a),fin:civil(b),segundos:total,responsable,tm:"",inferido:false});
-  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,coincide:true,listo:true,cliente,otros:0,ufinet,noImputable:cliente,totalImputable:ufinet,filas,tiemposMuertos:[],originales,errores,advertencias};
+  return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma:total,faltante:0,coincide:true,listo:true,cliente,otros,ufinet,noImputable,totalImputable:total-noImputable,filas,tiemposMuertos:[],originales,errores,advertencias};
  }
  const input=eventos.map((r,i)=>{
   try {
@@ -345,7 +348,7 @@ function eventosTicket(ticket,eventos=[],opciones={}){
    return row;
   }catch(e){errores.push("Evento "+(i+1)+": "+e.message);return null}
  }).filter(Boolean).sort((x,y)=>x.ini-y.ini||x.fin-y.fin);
- const sumas={Cliente:0,Otros:0,Ufinet:0};let cursor=a, tm=0;
+ const sumas={Cliente:0,Otros:0,Ufinet:0,"No imputable":0};let cursor=a, tm=0;
  const poner=(inicio,fin,estado,responsable,motivo,extra={})=>{
   if(fin<=inicio)return;
   sumas[responsable]+=fin-inicio;
@@ -363,7 +366,7 @@ function eventosTicket(ticket,eventos=[],opciones={}){
   cursor=x.fin;
  }
  if(cursor<b){huecos+=b-cursor;if(metodo==="eventos")poner(cursor,b,"En progreso","Ufinet","Tiempo residual",{inferido:true});else errores.push("Falta el tramo final.");}
- const noImputable=sumas.Cliente+sumas.Otros,suma=noImputable+sumas.Ufinet;
+ const noImputable=sumas["No imputable"],totalImputable=sumas.Cliente+sumas.Otros+sumas.Ufinet,suma=totalImputable+noImputable;
  if(noImputable&&!String(ticket.razonNoImputable||"").trim())errores.push("Registre la razón de tiempo no imputable.");
  if(metodo==="eventos"&&huecos>0&&!opciones.confirmarResidual)advertencias.push("Confirme que los períodos sin evento corresponden a Ufinet.");
  // Seguimiento: el contador se contrasta; no reemplaza fechas de eventos.
@@ -376,7 +379,7 @@ function eventosTicket(ticket,eventos=[],opciones={}){
  }
  const coincide=errores.length===0&&suma===total;
  const confirmado=metodo==="cronologico"||huecos===0||opciones.confirmarResidual===true;
- return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma,faltante:total-suma,coincide,listo:coincide&&confirmado,cliente:sumas.Cliente,otros:sumas.Otros,ufinet:sumas.Ufinet,noImputable,totalImputable:sumas.Ufinet,filas,tiemposMuertos:filas.filter(f=>f.tm),originales,errores,advertencias};
+ return {modo,metodo,inicio:civil(a),fin:civil(b),total,suma,faltante:total-suma,coincide,listo:coincide&&confirmado,cliente:sumas.Cliente,otros:sumas.Otros,ufinet:sumas.Ufinet,noImputable,totalImputable,filas,tiemposMuertos:filas.filter(f=>f.tm),originales,errores,advertencias};
 }
 function salidaCierre(ticket,eventos=[],opciones={}){
  const r=eventosTicket(ticket,eventos,opciones);
@@ -402,10 +405,10 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  const resumen=[
  ["Ticket",tt],["Hora inicio de la incidencia",stamp(r.inicio)],["Hora fin de la incidencia",stamp(r.fin)],
  ["Tiempo total de la falla",d(r.total)],["Tiempo imputable a Cliente",d(r.cliente)],["Tiempo imputable a Otros",d(r.otros)],
- ["Tiempo no imputable",d(r.noImputable)],["Tiempo imputable a Ufinet",d(r.ufinet)],["Tiempo total imputable",d(r.totalImputable)]
+ ["Tiempo no imputable",d(r.noImputable)],["Tiempo imputable a Ufinet",d(r.ufinet)],["Tiempo total imputable",d(r.totalImputable)],["Tiempo total imputable",d(r.totalImputable)]
  ];
  const tms=r.tiemposMuertos.map(x=>[x.tm,intervalo(x.inicio)+" - "+intervalo(x.fin),x.responsable+" / "+x.motivo]);
- const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?(String(ticket.razonNoImputable||"").trim()||"Asignación total a Cliente"):"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
+ const final=[["Causa de la falla",causa],["Solución",solucion],["Razón de tiempo no imputable",r.noImputable?(String(ticket.razonNoImputable||"").trim()):"No aplica"],["Lugar del daño (Coordenadas)",coord||"No aplica"],["Brigada",brigada],["Ámbito de la falla",ambito]];
  const texto=[titulo,...resumen.map(x=>"* "+x[0]+": "+x[1]),...(opciones.asignacionTotal?[]:["TM | HORA INICIO / FIN | RESPONSABLE / MOTIVO",...(tms.length?tms.map(x=>x.join(" | ")):["Sin tiempos muertos"])]),...final.map(x=>"* "+x[0]+": "+x[1])].join("\n");
  const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const td=(s,span=1,style="")=>'<td colspan="'+span+'" style="border:1px solid #64748b;padding:7px;white-space:pre-wrap;'+style+'">'+e(s)+'</td>';
