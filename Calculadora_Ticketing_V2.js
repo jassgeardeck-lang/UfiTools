@@ -329,6 +329,11 @@ function clasificar(elemento,primaria,secundaria) {
  if(!Object.hasOwn(taxonomia,elemento)||!Object.hasOwn(taxonomia[elemento],primaria)||!taxonomia[elemento][primaria].includes(secundaria)) throw new Error("Seleccione una combinación de causa válida.");
  return [elemento,primaria,secundaria].join("/");
 }
+// Red Externa lleva el proveedor al final: Red Externa/primaria/secundaria/proveedor.
+function causaCompuesta(t) {
+ const proveedor=t.elemento==="Red Externa"?String(t.proveedor??"").replace(/\s+/g," ").trim():"";
+ return clasificar(t.elemento,t.primaria,t.secundaria)+(proveedor?"/"+proveedor:"");
+}
 function normalEstado(s){return s==="Escalado Proveedor"?"Escalado al proveedor":s;}
 function eventosTicket(ticket,eventos=[],opciones={}){
  const a=instante(ticket.inicio), b=instante(ticket.fin);
@@ -403,7 +408,7 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  if(!r.listo)throw new Error([...r.errores,...r.advertencias].join(" ")||"Verifique los tiempos.");
  const titulo=tituloCierre(ticket);
  const tt=String(ticket.tt||"").trim();
- const causa=ticket.elemento?clasificar(ticket.elemento,ticket.primaria,ticket.secundaria):String(ticket.causa||"").trim();
+ const causa=ticket.elemento?causaCompuesta(ticket):String(ticket.causa||"").trim();
  const solucion=String(ticket.solucion||"").trim();
  const brigada=String(ticket.brigada||"").trim();
  const ambito=String(ticket.ambito||"").trim();
@@ -435,6 +440,6 @@ function salidaCierre(ticket,eventos=[],opciones={}){
  const tsv=[[titulo],...resumen,["TM","HORA INICIO / FIN","RESPONSABLE / MOTIVO"],...(tms.length?tms:[["Sin tiempos muertos"]]),...final].map(x=>x.map(cleanTSV).join("\t")).join("\n");
  return {texto,tablaHTML,tsv,resumen,tms,final,registro:{ticket:{...ticket,causa},eventos:r.originales,alternativas:opciones,resultado:r,creadoEn:new Date().toISOString()}};
 }
-const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,razonValida,reglaDistinta,eventosTicket,salidaCierre};
+const api={catalogos:{...catalogos,motivosCliente,motivosOtros,predeterminado,taxonomia},instante,civil,fecha,hora,duracion,calcula,imputarTodo,cierre,buscarPlantilla,guardarPlantilla,clasificar,causaCompuesta,razonValida,reglaDistinta,eventosTicket,salidaCierre};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.TicketingNOC=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

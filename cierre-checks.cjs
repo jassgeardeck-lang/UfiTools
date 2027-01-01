@@ -92,4 +92,10 @@ test('detecta los cuadros de la regla provisional',()=>{
  assert(!a.reglaDistinta({total:T,cliente:0,otros:0,ufinet:T,noImputable:0,totalImputable:T}));assert(!a.reglaDistinta(undefined))
 })
 test('causas del Excel disponibles',()=>{for(const c of [['Aplicaciones externas','Facebook'],['Llamada no efectiva','Visita fallida'],['Red LAN / NNI (Cliente)','IP / Lista negra'],['Red LAN / NNI (Cliente)','Soporte red interna de cliente'],['Equipo CPE','Puerto LAN inhibido']])a.clasificar('CLIENTE',...c)})
+test('proveedor de Red Externa al final de la causa',()=>{
+ const red={...base,elemento:'Red Externa',primaria:'Servicio Capacidad',secundaria:'Corte de Fibra Óptica'},c=t=>a.salidaCierre(t,[],{asignacionTotal:'Ufinet'})
+ const o=c({...red,proveedor:'  Kolvech '});for(const f of [o.texto,o.tsv,o.tablaHTML])assert(f.includes('Red Externa/Servicio Capacidad/Corte de Fibra Óptica/Kolvech'))
+ assert(c(red).texto.includes('Corte de Fibra Óptica\n'))
+ assert(!c({...red,elemento:'CLIENTE',primaria:'Energía',secundaria:'Falla de respaldo',proveedor:'Kolvech'}).texto.includes('Kolvech'))
+})
 console.log(n+' pruebas superadas')
