@@ -26,11 +26,16 @@ thead th{border-top:0;padding-top:0;font-size:12px;color:var(--muted);font-weigh
 td small{display:block;color:var(--muted)}td.fin{text-align:right;white-space:nowrap;padding-right:0}td.fin button{padding:6px 10px;font-size:13px;margin-left:6px}
 .off td:not(.fin){opacity:.55}.err{color:var(--err)}.ok{color:var(--ok)}
 #msg{min-height:20px;margin:0}
+select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:var(--text);background:var(--input)}
+#turnos{display:grid;gap:8px;margin-bottom:14px}#turnos>div{display:grid;grid-template-columns:minmax(0,1fr) 120px 120px 130px;gap:10px;align-items:center}#turnos label.check{padding:0}
+.opciones{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.opciones label:not(.check){width:190px}
+#tg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}#tg span{flex:1;min-width:200px}
+h3{font-size:14px;margin:18px 0 10px}
 #log{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow:auto}#log time{color:var(--muted);margin-right:10px;font-variant-numeric:tabular-nums}
 dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px}dialog::backdrop{background:#001427b0}
 .datos{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;background:var(--input);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}.datos b{font:600 16px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
 .row{display:flex;gap:8px;justify-content:flex-end}
-@media(max-width:760px){#alta{grid-template-columns:1fr}}
+@media(max-width:760px){#alta{grid-template-columns:1fr}#turnos>div{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -40,6 +45,11 @@ dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);border:1p
 <p class="muted">Se genera una contraseña temporal que la persona cambia al entrar por primera vez.</p></section>
 <p id="msg" role="status"></p>
 <section class="panel"><h2>Usuarios</h2><div class="scroll"><table><thead><tr><th>Persona</th><th>Acceso</th><th>Sube potencias</th><th>Último ingreso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div></section>
+<section class="panel"><h2>Alarma por turno</h2>
+<form id="alarma"><div id="turnos"></div><div class="opciones"><label>Esperar después del turno (min)<input id="tol" type="number" min="0" max="240" required></label><label>Repetir cada (min, 0 no repite)<input id="rep" type="number" min="0" max="480" required></label><label>Pausar hasta (opcional)<input id="pausa" type="datetime-local"></label><label class="check"><input type="checkbox" id="activa">Alarma activa</label><button class="primary">Guardar</button></div></form>
+<div id="tg"><span id="tgEstado"></span><select id="tgGrupos" hidden aria-label="Grupo de Telegram"></select><button id="tgElegir" hidden>Usar este grupo</button><button id="tgBuscar">Buscar grupo</button><button id="tgProbar">Enviar prueba</button></div>
+<p class="muted">Cuenta un informe Excel cuyo cierre más reciente tenga menos de 25 horas. Al subirlo se quita la alarma y se avisa en el grupo.</p>
+<h3>Cumplimiento</h3><div class="scroll"><table><thead><tr><th>Turno</th><th>Terminó</th><th>Resultado</th><th>Subió</th></tr></thead><tbody id="historial"></tbody></table></div></section>
 <section class="panel"><h2>Registro de cambios</h2><ul id="log"></ul></section>
 </main>
 <dialog id="clave" aria-labelledby="claveTit"><h2 id="claveTit">Contraseña temporal</h2><div class="datos"><span>Usuario</span><b id="cUsuario"></b><span>Contraseña</span><b id="cClave"></b></div><p class="muted">Cópiala ahora: no se vuelve a mostrar. Envíala en privado, no por un grupo.</p><div class="row"><button id="copiar">Copiar</button><button id="listo" class="primary">Listo</button></div></dialog>
@@ -50,7 +60,7 @@ const $=id=>document.getElementById(id)
 const fecha=v=>v?new Date(v).toLocaleString('es-EC',{dateStyle:'short',timeStyle:'short'}):'Nunca'
 function crea(tag,texto,clase){const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(clase)e.className=clase;return e}
 function di(t,mal){$('msg').textContent=t;$('msg').className=mal?'err':'ok'}
-async function hacer(f){document.querySelectorAll('main button,main input').forEach(b=>b.disabled=true);di('');try{await f()}catch(e){di(e.message,true)}finally{document.querySelectorAll('main button,main input').forEach(b=>b.disabled=false)}}
+async function hacer(f){document.querySelectorAll('main button,main input,main select').forEach(b=>b.disabled=true);di('');try{await f()}catch(e){di(e.message,true)}finally{document.querySelectorAll('main button,main input,main select').forEach(b=>b.disabled=false)}}
 function confirmar(t,d){$('pregunta').textContent=t;$('detalle').textContent=d;$('confirma').showModal();return new Promise(ok=>{const fin=v=>{$('confirma').onclose=null;$('confirma').close();ok(v)};$('si').onclick=()=>fin(true);$('no').onclick=()=>fin(false);$('confirma').onclose=()=>ok(false)})}
 function muestra(u,c){$('cUsuario').textContent=u;$('cClave').textContent=c;$('copiar').textContent='Copiar';$('clave').showModal()}
 $('listo').onclick=()=>$('clave').close();$('clave').onclose=()=>{$('cClave').textContent=''}
@@ -70,6 +80,30 @@ async function carga(){
   tr.append(p,a,s,crea('td',fecha(u.ultimo)),fin);return tr}))
  $('log').replaceChildren(...(d.registro.length?d.registro.map(r=>{const li=crea('li'),t=crea('time',fecha(r.cuando));li.append(t,r.accion+' · '+r.sobre);return li}):[crea('li','Sin cambios todavía.')]))
 }
+const local=v=>{if(!v)return'';const d=new Date(v);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
+async function alarma(){
+ const a=await Acceso.rpc('ufi_alarma_ver')
+ $('turnos').replaceChildren(...a.turnos.map(t=>{const d=crea('div');d.dataset.id=t.id
+  const n=(v,tipo,et)=>{const i=crea('input');i.type=tipo;i.value=v;i.required=true;i.setAttribute('aria-label',et+' del turno '+t.nombre);return i}
+  const c=crea('label',null,'check'),x=crea('input');x.type='checkbox';x.checked=t.exige;c.append(x,'Debe subir');d.append(n(t.nombre,'text','Nombre'),n(t.inicio,'time','Inicio'),n(t.fin,'time','Fin'),c);return d}))
+ $('tol').value=a.tolerancia;$('rep').value=a.repetir;$('activa').checked=a.activa;$('pausa').value=a.pausa_hasta&&new Date(a.pausa_hasta)>new Date()?local(a.pausa_hasta):''
+ const e=a.envio;$('tgEstado').textContent=!a.bot?'Telegram: falta guardar la clave del bot en Supabase.':!a.grupo?'Telegram: bot listo. Falta elegir el grupo.':'Telegram: avisa en «'+a.grupo+'».'+(e?.estado==='fallido'?' El último aviso no salió: '+e.error:'')
+ $('tgEstado').className=!a.bot||!a.grupo||e?.estado==='fallido'?'err':'';$('tgProbar').hidden=!a.grupo;$('tgBuscar').hidden=!a.bot;$('tgBuscar').textContent=a.grupo?'Cambiar grupo':'Buscar grupo';$('tgGrupos').hidden=$('tgElegir').hidden=true
+ const filas=a.historial.map(h=>{const tr=crea('tr'),en=new Date(h.fin)>new Date();tr.append(crea('td',h.nombre),crea('td',en?'En curso':fecha(h.fin)),crea('td',h.cubierto?(h.tarde?'Tarde':'A tiempo'):'No se subió',h.cubierto&&!h.tarde?'ok':'err'),crea('td',h.cubierto?h.por+', '+fecha(h.cubierto):'—'));return tr})
+ if(!filas.length){const tr=crea('tr'),td=crea('td','Aún no termina ningún turno con la alarma activa.');td.colSpan=4;tr.append(td);filas.push(tr)}
+ $('historial').replaceChildren(...filas)
+}
+$('alarma').onsubmit=e=>{e.preventDefault();hacer(async()=>{
+ const turnos=[...$('turnos').children].map(d=>{const [n,i,f,x]=d.querySelectorAll('input');return{id:+d.dataset.id,nombre:n.value,inicio:i.value,fin:f.value,exige:x.checked}})
+ await Acceso.rpc('ufi_alarma_guardar',{p_turnos:turnos,p_tolerancia:+$('tol').value,p_repetir:+$('rep').value,p_activa:$('activa').checked,p_pausa:$('pausa').value?new Date($('pausa').value).toISOString():null});await alarma();di('Alarma guardada.')})}
+const espera=ms=>new Promise(ok=>setTimeout(ok,ms))
+async function salio(){for(let i=0;i<12;i++){await espera(1500);const r=await Acceso.rpc('ufi_telegram_estado');if(r.estado==='enviado')return di('Mensaje enviado al grupo.');if(r.error)throw Error('Telegram: '+r.error)}throw Error('Telegram todavía no confirma el envío. Revisa el grupo.')}
+$('tgBuscar').onclick=()=>hacer(async()=>{
+ const id=await Acceso.rpc('ufi_telegram_buscar');let g=null;for(let i=0;i<10&&!g;i++){await espera(1200);g=await Acceso.rpc('ufi_telegram_grupos',{p_pedido:id})}
+ if(!g)throw Error('Telegram no respondió. Intenta otra vez.');if(!g.length)throw Error('El bot no ve ningún grupo. Agrégalo al grupo, escribe ahí /start y busca otra vez.')
+ $('tgGrupos').replaceChildren(...g.map(x=>{const o=crea('option',x.nombre);o.value=x.id;return o}));$('tgGrupos').hidden=$('tgElegir').hidden=false;di(g.length===1?'Encontré un grupo.':'Encontré '+g.length+' grupos.')})
+$('tgElegir').onclick=()=>hacer(async()=>{const o=$('tgGrupos').selectedOptions[0];await Acceso.rpc('ufi_telegram_elegir',{p_id:o.value,p_nombre:o.textContent});await alarma();await salio()})
+$('tgProbar').onclick=()=>hacer(async()=>{await Acceso.rpc('ufi_telegram_probar');await salio()})
 async function cambiar(u,c){const n={...u,...c};await Acceso.rpc('ufi_admin_cambiar',{p_id:u.id,p_nombre:n.nombre,p_subir:n.puede_subir,p_activo:n.activo});await carga();di('Guardado.')}
 let propio=false
 $('usuario').oninput=()=>{propio=!!$('usuario').value}
@@ -77,6 +111,6 @@ $('nombre').oninput=()=>{if(propio)return;const p=$('nombre').value.normalize('N
 $('alta').onsubmit=e=>{e.preventDefault();hacer(async()=>{const r=await Acceso.servidor({accion:'crear',usuario:$('usuario').value,nombre:$('nombre').value,puede_subir:$('subir').checked});$('alta').reset();propio=false;muestra(r.usuario,r.clave);await carga()})}
 const esAdmin=()=>Acceso.sesion()?.perfil.rol==='admin'
 function pinta(){document.querySelector('main').hidden=!esAdmin();if(!esAdmin()){$('lista').replaceChildren();$('log').replaceChildren();$('cClave').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close()}}
-Acceso.alCambiar(pinta);pinta();if(esAdmin())hacer(carga)
+Acceso.alCambiar(pinta);pinta();if(esAdmin())hacer(async()=>{await carga();await alarma()})
 </script>
 </body></html>

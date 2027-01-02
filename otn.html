@@ -192,11 +192,12 @@ async function trySync(){try{await sync()}catch(err){
  else{offline=true;updateStrip();if(!rows.length)$('status').textContent=err.message}
 }}
 function controls(){const ro=!!teamKey&&role!=='editar';$('upload').hidden=ro;$('emptyUpload').hidden=!!teamKey}
+let turno=''
 async function pushTeam(data,map,report){
  if(role!=='editar')throw Error('Tu acceso es solo de lectura.')
  if(map&&JSON.stringify(map)===JSON.stringify(topology))map=null
- let n=0;for(let i=0;i===0||i<data.length;i+=2000)n+=(await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report})).changed
- await sync();return n
+ let n=0;turno='';for(let i=0;i===0||i<data.length;i+=2000){const r=await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report});n+=r.changed;if(r.turno&&(!turno||turno==='viejo'))turno=r.turno}
+ await sync();try{parent.revisarTurno?.()}catch{}return n
 }
 let lib
 function loadXLSX(){return lib??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='xlsx-sheetjs.js?v=1.15';s.onload=resolve;s.onerror=()=>{lib=null;s.remove();reject(Error('No se pudo cargar el lector de Excel.'))};document.head.append(s)})}
@@ -211,7 +212,7 @@ async function start(){
    if(a&&!Array.isArray(a)){if(a.format!==FORMAT||!Array.isArray(a.rows))throw Error('Formato incompatible en '+f.name);if(a.topology)map=checkTopology(a.topology);a=a.rows;if(map&&!a.length)continue}
   }else{excel=true;await loadXLSX();a=readExcel(await f.arrayBuffer())}
   if(!Array.isArray(a)||!a.some(clean))throw Error('Formato incompatible en '+f.name);input=input.concat(a)}
- if(teamKey){const m=merge(input,rows),n=await pushTeam(merge(input).data,map,excel);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).';return}
+ if(teamKey){const m=merge(input,rows),n=await pushTeam(merge(input).data,map,excel);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).'+(turno==='viejo'?' ⚠ El cierre más reciente del informe tiene más de un día: no cuenta para el turno.':turno&&!['sin_alarma','cubierto'].includes(turno)?' Turno '+turno+' cumplido.':'');return}
  let before=rows.filter(ok).at(-1)?.[3]||'',m=merge(input,rows),next={...settings},newest=m.data.filter(ok).reduce((x,r)=>r[3]>x?r[3]:x,'')
  if(excel&&newest>before)next.last_upload_utc=new Date().toISOString()
  await save({all:m.data,settings:next,...(map?{topology:map}:{})});settings=next;if(map)useTopology(map);index(m.data);render()
