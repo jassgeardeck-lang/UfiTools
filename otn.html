@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>UfiTools | Potencia óptica OTN</title><style>
+<html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><script>if(top===self){let s;try{s=localStorage.getItem('noc.ufinet.v4.sesion')}catch{}if(!s)location.replace('./')}</script><title>UfiTools | Potencia óptica OTN</title><style>
 :root{color-scheme:dark;--bg:#08111e;--head:#0e1929;--panel:#0f1c2d;--stat:#101f33;--input:#152337;--line:#24364b;--text:#eff6ff;--mut:#9dacc2;--accent:#56918d;--mint:#53e5ae;--cta:#53e5ae;--cta-text:#06261e;--amber:#ffbf72;--soft:#192a41;--tab:#123245;--on:#224239;--plot:#0a1626;--dot:#21344a;--ice:#67e8f9;--ice2:#b4b9ff}
 html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--head:#fff;--stat:#f7f9fb;--cta:#0b7a55;--cta-text:#fff;--tab:#e3eef3;--on:#dff3ea;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--mut:#56677c;--accent:#1c5bbf;--mint:#0b7a55;--amber:#9a5b00;--soft:#eaf0f6;--plot:#f3f7fb;--dot:#cfdae5;--ice:#0b6f86;--ice2:#5a55b8}
 [hidden]{display:none!important}
@@ -44,7 +44,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(
 <aside class="card panel"><div class="pad"><h2>Mejores potencias</h2><small>Por origen y puerto · CUR en dBm</small><input id="filter" placeholder="Buscar ciudad, tramo o puerto…"></div><div class="row" style="padding:0 14px 12px;gap:4px"><button class="tab on" id="all">Todos</button><button class="tab" id="valid">Con récord</button><button class="tab" id="missing">Sin válidos</button></div><div class="item head"><span>Origen → destino</span><b>Última</b><b>Récord</b></div><div id="list" class="scroll grow"></div><div class="legend"><span class="amber">● Inválida</span> · Excluida del récord y de los cambios validados.</div></aside></div>
 </div><footer><span class="grow" id="foot"></span><button id="help">Método y datos</button></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="title" class="grow"></h2><button onclick="modal.close()">Cerrar ×</button></div><div class="pad" id="body"></div></dialog>
-<script src="acceso.js?v=1.1.0"></script>
+<script src="acceso.js?v=1.2.0"></script>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,''),city=k=>N[k]?.[0]||'Sin asociar',name=k=>city(k).toLowerCase().replace(/(^| )\w/g,c=>c.toUpperCase()).replace(/\b(dci|ufi|v\.i\.|\d\.\dt)/gi,c=>c.toUpperCase()),num=x=>Number.isFinite(x)?x.toFixed(2):'—',ok=r=>r?.[7]==='Valid',date=r=>r?.[3].slice(0,10)||'',stamp=r=>r?r[3].slice(0,16):'Sin lectura',delta=(a,b)=>ok(a)&&ok(b)?(a[5]>b[5]?'+':'')+num(a[5]-b[5])+' dB':'—',shift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
 // Mapa y mediciones no forman parte del código: se cargan desde un archivo privado y quedan en este navegador.
@@ -90,7 +90,7 @@ function index(data){
 }
 const local=k=>G.filter(g=>g.a===k),neighbors=k=>L.filter(l=>l.includes(k)).map(l=>l.find(a=>a!==k)),linkGroups=l=>[...l.f,...l.r],covered=l=>linkGroups(l).length>0,tag=g=>esc(g.a?name(g.a):g.local)+' → '+esc(g.b?name(g.b):g.dest||'?'),stat=(a,b,c)=>'<div class="card stat"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>'
 function render(){
- $('empty').hidden=rows.length>0&&!!topology;$('empty').querySelector('p').textContent=rows.length?'Hay lecturas, pero falta el diagrama. Los respaldos del panel anterior no lo incluyen: importa una vez el archivo OTN_paquete_privado.json.':teamKey?'Conectando con la base del equipo…':'Inicia sesión en UfiTools para ver el diagrama y el historial compartidos. Sin sesión también puedes importar OTN_paquete_privado.json, pero los datos quedarán solo en este navegador.';$('backup').disabled=!rows.length&&!topology
+ $('empty').hidden=rows.length>0&&!!topology;$('empty').querySelector('p').textContent=rows.length?'Hay lecturas, pero falta el diagrama. Los respaldos del panel anterior no lo incluyen: importa una vez el archivo OTN_paquete_privado.json.':teamKey?'Conectando con la base del equipo…':'Inicia sesión en UfiTools para ver el diagrama y el historial compartidos.';$('backup').disabled=!rows.length&&!topology
  $('cut').textContent=rows.length?'Último cierre del archivo · '+stamp(rows.at(-1))+'  /  24 h':'Sin datos cargados en este navegador'
  $('metrics').innerHTML=stat('Equipos de origen',new Set(G.map(g=>g.eq)).size, Object.keys(N).filter(k=>local(k).length).length+' de '+Object.keys(N).length+' nodos con origen asociado')+stat('Tramos identificados',links.filter(covered).length+' / '+L.length,links.filter(l=>l.f.length&&l.r.length).length+' con registros en ambos sentidos')+stat('Objetos ópticos',G.length,G.filter(g=>g.best).length+' con al menos un dato válido')+stat('Lecturas válidas',rows.filter(ok).length+' / '+rows.length,(rows.length-rows.filter(ok).length)+' inválidas · '+new Set(rows.map(date)).size+' días')
  $('foot').textContent=!rows.length?'Los datos se procesan y guardan solo en este navegador.':'LSIOPCUR · '+date(rows[0])+' — '+latest+' · Datos importados, sin conexión en vivo. Color por pérdida relativa al récord. No confirma continuidad.'
@@ -156,22 +156,10 @@ function readExcel(bytes){
  for(let r of s.slice(j+1))if(r.some(v=>v!=null))out.push(cols.map(i=>typeof r[i]==='string'?r[i].trim():r[i]))}
  return out
 }
-// Base del equipo. La URL y la clave publicable no dan acceso por sí solas: cada llamada exige una sesión o la clave del enlace.
-const TEAM={url:'https://dpgnkjkytyvxptckgwqz.supabase.co',key:'sb_publishable_CY2rFtHTjMewgprxxXjIBQ_ICuj_EaJ'},TEAM_KEY='noc.ufinet.v4.otnKey'
+// Base del equipo. La URL y la clave publicable no dan acceso por sí solas: cada llamada exige una sesión.
 let teamKey='',role='',revision=-1,offline=false
-function readKey(){
- const s=globalThis.Acceso?.sesion();if(s){teamKey='u:'+s.perfil.usuario;return}
- const m=location.hash.match(/^#otn=([a-f0-9]{64})$/)
- if(m){try{localStorage.setItem(TEAM_KEY,JSON.stringify(m[1]))}catch{}history.replaceState(null,'',location.pathname+location.search);teamKey=m[1];return}
- try{const k=JSON.parse(localStorage.getItem(TEAM_KEY));if(/^[a-f0-9]{64}$/.test(k))teamKey=k}catch{}
-}
-async function rpc(name,args){
- if(teamKey.startsWith('u:'))return Acceso.rpc(name,{p_key:null,...args})
- let r;try{r=await fetch(TEAM.url+'/rest/v1/rpc/'+name,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:TEAM.key},body:JSON.stringify({p_key:teamKey,...args})})}catch{throw Object.assign(Error('Sin conexión con la base del equipo.'),{net:true})}
- const v=await r.json().catch(()=>null)
- if(!r.ok)throw Object.assign(Error(v?.message||'La base del equipo no respondió.'),{denied:v?.code==='28000',net:r.status>=500})
- return v
-}
+function readKey(){const s=globalThis.Acceso?.sesion();if(s)teamKey='u:'+s.perfil.usuario}
+const rpc=(name,args)=>Acceso.rpc(name,{p_key:null,...args})
 let syncing=null
 function sync(){return syncing??=pull().finally(()=>syncing=null)}
 async function pull(){
@@ -188,31 +176,37 @@ async function pull(){
  controls()
 }
 async function trySync(){try{await sync()}catch(err){
- if(err.denied){const user=teamKey.startsWith('u:');teamKey='';role='';revision=-1;topology=null;useTopology({nodes:{},links:[],aliases:{},provisional:[]});topology=null;try{localStorage.removeItem(TEAM_KEY)}catch{}settings={warn:1,critical:3,last_upload_utc:''};await save({team:null});index([]);render();controls();$('status').textContent=user?'Tu sesión terminó. Vuelve a iniciar sesión.':'El enlace del equipo ya no es válido. Pide uno nuevo.'}
+ if(err.denied){teamKey='';role='';revision=-1;topology=null;useTopology({nodes:{},links:[],aliases:{},provisional:[]});topology=null;settings={warn:1,critical:3,last_upload_utc:''};await save({team:null});index([]);render();controls();$('status').textContent='Tu sesión terminó. Vuelve a iniciar sesión.'}
  else{offline=true;updateStrip();if(!rows.length)$('status').textContent=err.message}
 }}
 function controls(){const ro=!!teamKey&&role!=='editar';$('upload').hidden=ro;$('emptyUpload').hidden=!!teamKey}
-let turno=''
-async function pushTeam(data,map,report){
+async function pushTeam(data,map,report,files=[]){
  if(role!=='editar')throw Error('Tu acceso es solo de lectura.')
  if(map&&JSON.stringify(map)===JSON.stringify(topology))map=null
- let n=0;turno='';for(let i=0;i===0||i<data.length;i+=2000){const r=await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report});n+=r.changed;if(r.turno&&(!turno||turno==='viejo'))turno=r.turno}
- await sync();try{parent.revisarTurno?.()}catch{}return n
+ let n=0;for(let i=0;i===0||i<data.length;i+=2000)n+=(await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report})).changed
+ const turno=files.length?await Acceso.rpc('ufi_turno_archivos',{p_archivos:files}):[]
+ await sync();try{parent.revisarTurno?.()}catch{}return{n,turno}
+}
+const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('')
+// Resumen de lo que cada archivo aportó al turno.
+function resumenTurno(t){
+ const si=t.filter(x=>x.que==='cuenta'),por={viejo:'tiene un cierre de hace más de un día',repetido:'ya se había subido'},M=new Map(si.map(x=>[x.turno,x]))
+ return [...M.values()].map(x=>' Turno '+x.turno+': '+x.van+' de '+x.de+' archivos'+(x.van>=x.de?', completo ✓.':'. Falta'+(x.de-x.van===1?' 1.':'n '+(x.de-x.van)+'.'))).join('')+t.filter(x=>por[x.que]).map(x=>' ⚠ '+x.nombre+' no cuenta para el turno: '+por[x.que]+'.').join('')
 }
 let lib
 function loadXLSX(){return lib??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='xlsx-sheetjs.js?v=1.15';s.onload=resolve;s.onerror=()=>{lib=null;s.remove();reject(Error('No se pudo cargar el lector de Excel.'))};document.head.append(s)})}
 async function start(){
- if(TEAM.url)readKey()
+ readKey()
  $('file').onchange=async e=>{try{
- let input=[],map=null,excel=false
+ let input=[],map=null,excel=false,files=[]
  for(let f of e.target.files){
   let a
   if(f.name.toLowerCase().endsWith('.json')){
    a=JSON.parse(await f.text())
    if(a&&!Array.isArray(a)){if(a.format!==FORMAT||!Array.isArray(a.rows))throw Error('Formato incompatible en '+f.name);if(a.topology)map=checkTopology(a.topology);a=a.rows;if(map&&!a.length)continue}
-  }else{excel=true;await loadXLSX();a=readExcel(await f.arrayBuffer())}
+  }else{excel=true;await loadXLSX();const b=await f.arrayBuffer();a=readExcel(b);files.push({nombre:f.name,huella:await hex(b),cierre:a.map(clean).filter(Boolean).reduce((x,r)=>r[3]>x?r[3]:x,'')||null})}
   if(!Array.isArray(a)||!a.some(clean))throw Error('Formato incompatible en '+f.name);input=input.concat(a)}
- if(teamKey){const m=merge(input,rows),n=await pushTeam(merge(input).data,map,excel);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).'+(turno==='viejo'?' ⚠ El cierre más reciente del informe tiene más de un día: no cuenta para el turno.':turno&&!['sin_alarma','cubierto'].includes(turno)?' Turno '+turno+' cumplido.':'');return}
+ if(teamKey){const m=merge(input,rows),{n,turno}=await pushTeam(merge(input).data,map,excel,files);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).'+resumenTurno(turno);return}
  let before=rows.filter(ok).at(-1)?.[3]||'',m=merge(input,rows),next={...settings},newest=m.data.filter(ok).reduce((x,r)=>r[3]>x?r[3]:x,'')
  if(excel&&newest>before)next.last_upload_utc=new Date().toISOString()
  await save({all:m.data,settings:next,...(map?{topology:map}:{})});settings=next;if(map)useTopology(map);index(m.data);render()

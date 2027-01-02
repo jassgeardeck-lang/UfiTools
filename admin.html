@@ -2,7 +2,7 @@
 <html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UfiTools · Usuarios</title>
+<script>if(top===self){let s;try{s=localStorage.getItem('noc.ufinet.v4.sesion')}catch{}if(!s)location.replace('./')}</script><title>UfiTools · Usuarios</title>
 <style>
 :root{color-scheme:dark;--bg:#101722;--panel:#1b2838;--input:#121c29;--line:#314358;--text:#edf3f8;--muted:#9caec1;--accent:#54d6bd;--accent-text:#092c28;--err:#ff9c9e;--ok:#91d9ab}
 html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--muted:#56677c;--accent:#1c5bbf;--accent-text:#fff;--err:#8b2622;--ok:#1d6842}
@@ -46,15 +46,15 @@ dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);border:1p
 <p id="msg" role="status"></p>
 <section class="panel"><h2>Usuarios</h2><div class="scroll"><table><thead><tr><th>Persona</th><th>Acceso</th><th>Sube potencias</th><th>Último ingreso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div></section>
 <section class="panel"><h2>Alarma por turno</h2>
-<form id="alarma"><div id="turnos"></div><div class="opciones"><label>Esperar después del turno (min)<input id="tol" type="number" min="0" max="240" required></label><label>Repetir cada (min, 0 no repite)<input id="rep" type="number" min="0" max="480" required></label><label>Pausar hasta (opcional)<input id="pausa" type="datetime-local"></label><label class="check"><input type="checkbox" id="activa">Alarma activa</label><button class="primary">Guardar</button></div></form>
+<form id="alarma"><div id="turnos"></div><div class="opciones"><label>Esperar después del turno (min)<input id="tol" type="number" min="0" max="240" required></label><label>Repetir cada (min, 0 no repite)<input id="rep" type="number" min="0" max="480" required></label><label>Archivos por turno<input id="num" type="number" min="1" max="10" required></label><label>Pausar hasta (opcional)<input id="pausa" type="datetime-local"></label><label class="check"><input type="checkbox" id="activa">Alarma activa</label><button class="primary">Guardar</button></div></form>
 <div id="tg"><span id="tgEstado"></span><select id="tgGrupos" hidden aria-label="Grupo de Telegram"></select><button id="tgElegir" hidden>Usar este grupo</button><button id="tgBuscar">Buscar grupo</button><button id="tgProbar">Enviar prueba</button></div>
-<p class="muted">Cuenta un informe Excel cuyo cierre más reciente tenga menos de 25 horas. Al subirlo se quita la alarma y se avisa en el grupo.</p>
-<h3>Cumplimiento</h3><div class="scroll"><table><thead><tr><th>Turno</th><th>Terminó</th><th>Resultado</th><th>Subió</th></tr></thead><tbody id="historial"></tbody></table></div></section>
+<p class="muted">Cada archivo Excel cuenta una sola vez y debe tener un cierre de menos de 25 horas. Subir el mismo archivo otra vez, o en otro turno, no suma.</p>
+<h3>Cumplimiento</h3><div class="scroll"><table><thead><tr><th>Turno</th><th>Terminó</th><th>Archivos</th><th>Resultado</th><th>Quién subió</th></tr></thead><tbody id="historial"></tbody></table></div></section>
 <section class="panel"><h2>Registro de cambios</h2><ul id="log"></ul></section>
 </main>
 <dialog id="clave" aria-labelledby="claveTit"><h2 id="claveTit">Contraseña temporal</h2><div class="datos"><span>Usuario</span><b id="cUsuario"></b><span>Contraseña</span><b id="cClave"></b></div><p class="muted">Cópiala ahora: no se vuelve a mostrar. Envíala en privado, no por un grupo.</p><div class="row"><button id="copiar">Copiar</button><button id="listo" class="primary">Listo</button></div></dialog>
 <dialog id="confirma"><h2 id="pregunta"></h2><p class="muted" id="detalle"></p><div class="row" style="margin-top:16px"><button id="no">Cancelar</button><button id="si" class="primary">Continuar</button></div></dialog>
-<script src="acceso.js?v=1.1.0"></script>
+<script src="acceso.js?v=1.2.0"></script>
 <script>
 const $=id=>document.getElementById(id)
 const fecha=v=>v?new Date(v).toLocaleString('es-EC',{dateStyle:'short',timeStyle:'short'}):'Nunca'
@@ -86,16 +86,16 @@ async function alarma(){
  $('turnos').replaceChildren(...a.turnos.map(t=>{const d=crea('div');d.dataset.id=t.id
   const n=(v,tipo,et)=>{const i=crea('input');i.type=tipo;i.value=v;i.required=true;i.setAttribute('aria-label',et+' del turno '+t.nombre);return i}
   const c=crea('label',null,'check'),x=crea('input');x.type='checkbox';x.checked=t.exige;c.append(x,'Debe subir');d.append(n(t.nombre,'text','Nombre'),n(t.inicio,'time','Inicio'),n(t.fin,'time','Fin'),c);return d}))
- $('tol').value=a.tolerancia;$('rep').value=a.repetir;$('activa').checked=a.activa;$('pausa').value=a.pausa_hasta&&new Date(a.pausa_hasta)>new Date()?local(a.pausa_hasta):''
+ $('tol').value=a.tolerancia;$('rep').value=a.repetir;$('num').value=a.archivos;$('activa').checked=a.activa;$('pausa').value=a.pausa_hasta&&new Date(a.pausa_hasta)>new Date()?local(a.pausa_hasta):''
  const e=a.envio;$('tgEstado').textContent=!a.bot?'Telegram: falta guardar la clave del bot en Supabase.':!a.grupo?'Telegram: bot listo. Falta elegir el grupo.':'Telegram: avisa en «'+a.grupo+'».'+(e?.estado==='fallido'?' El último aviso no salió: '+e.error:'')
  $('tgEstado').className=!a.bot||!a.grupo||e?.estado==='fallido'?'err':'';$('tgProbar').hidden=!a.grupo;$('tgBuscar').hidden=!a.bot;$('tgBuscar').textContent=a.grupo?'Cambiar grupo':'Buscar grupo';$('tgGrupos').hidden=$('tgElegir').hidden=true
- const filas=a.historial.map(h=>{const tr=crea('tr'),en=new Date(h.fin)>new Date();tr.append(crea('td',h.nombre),crea('td',en?'En curso':fecha(h.fin)),crea('td',h.cubierto?(h.tarde?'Tarde':'A tiempo'):'No se subió',h.cubierto&&!h.tarde?'ok':'err'),crea('td',h.cubierto?h.por+', '+fecha(h.cubierto):'—'));return tr})
- if(!filas.length){const tr=crea('tr'),td=crea('td','Aún no termina ningún turno con la alarma activa.');td.colSpan=4;tr.append(td);filas.push(tr)}
+ const filas=a.historial.map(h=>{const tr=crea('tr'),arch=crea('td'),en=new Date(h.fin)>new Date();tr.append(crea('td',h.nombre),crea('td',en?'En curso':fecha(h.fin)),crea('td',h.archivos.length+' de '+a.archivos),crea('td',h.cubierto&&!h.tarde?'Cumplido':en?'Pendiente':'Incumplido',h.cubierto&&!h.tarde?'ok':en?'':'err'),arch);arch.append(...(h.archivos.length?h.archivos.map(x=>crea('small',x.nombre+' · '+x.por+', '+fecha(x.cuando))):[crea('small','—')]));return tr})
+ if(!filas.length){const tr=crea('tr'),td=crea('td','Aún no termina ningún turno con la alarma activa.');td.colSpan=5;tr.append(td);filas.push(tr)}
  $('historial').replaceChildren(...filas)
 }
 $('alarma').onsubmit=e=>{e.preventDefault();hacer(async()=>{
  const turnos=[...$('turnos').children].map(d=>{const [n,i,f,x]=d.querySelectorAll('input');return{id:+d.dataset.id,nombre:n.value,inicio:i.value,fin:f.value,exige:x.checked}})
- await Acceso.rpc('ufi_alarma_guardar',{p_turnos:turnos,p_tolerancia:+$('tol').value,p_repetir:+$('rep').value,p_activa:$('activa').checked,p_pausa:$('pausa').value?new Date($('pausa').value).toISOString():null});await alarma();di('Alarma guardada.')})}
+ await Acceso.rpc('ufi_alarma_archivos',{p_archivos:+$('num').value});await Acceso.rpc('ufi_alarma_guardar',{p_turnos:turnos,p_tolerancia:+$('tol').value,p_repetir:+$('rep').value,p_activa:$('activa').checked,p_pausa:$('pausa').value?new Date($('pausa').value).toISOString():null});await alarma();di('Alarma guardada.')})}
 const espera=ms=>new Promise(ok=>setTimeout(ok,ms))
 async function salio(){for(let i=0;i<12;i++){await espera(1500);const r=await Acceso.rpc('ufi_telegram_estado');if(r.estado==='enviado')return di('Mensaje enviado al grupo.');if(r.error)throw Error('Telegram: '+r.error)}throw Error('Telegram todavía no confirma el envío. Revisa el grupo.')}
 $('tgBuscar').onclick=()=>hacer(async()=>{

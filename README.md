@@ -21,10 +21,10 @@ Pruebas: `node cierre-checks.cjs` (incluye casos recalculados en el propio Excel
 Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-checks.cjs`.
 
 ### Usuarios y permisos
-`acceso.js` inicia sesión con Supabase Auth y `admin.html` gestiona las cuentas. Visitante: solo nombre, sin Potencia OTN. Operador: ve Potencia OTN y sube informes si se le permite. Administrador: además crea cuentas, con código del celular obligatorio. Los permisos se comprueban en la base (`supabase/usuarios.sql`), no en la página; las cuentas las crea la función `supabase/functions/usuarios`. Los tickets y cierres siguen en el navegador de cada persona.
+`acceso.js` inicia sesión con Supabase Auth y `admin.html` gestiona las cuentas. Toda la página pide usuario y contraseña. Operador: usa todas las herramientas y ve Potencia OTN y sube informes si se le permite. Administrador: además crea cuentas, con código del celular obligatorio. Los permisos se comprueban en la base (`supabase/usuarios.sql`), no en la página; las cuentas las crea la función `supabase/functions/usuarios`. Los tickets y cierres siguen en el navegador de cada persona.
 
 ### Alarma por turno
-`supabase/alarmas.sql` revisa cada 5 minutos (pg_cron) si se subió el informe del turno y, pasada la tolerancia, avisa en la página y en un grupo de Telegram. Los horarios, la pausa y el grupo se cambian en Usuarios > Alarma por turno. La clave del bot se guarda en Vault como `telegram_bot_token`, **nunca en este repositorio**.
+`supabase/alarmas.sql` revisa cada 5 minutos (pg_cron) si el turno subió sus archivos (2 por defecto, distintos y recientes; `supabase/alarmas-archivos.sql`) y, pasada la tolerancia, avisa en la página y en un grupo de Telegram. Los horarios, la pausa y el grupo se cambian en Usuarios > Alarma por turno. La clave del bot se guarda en Vault como `telegram_bot_token`, **nunca en este repositorio**.
 
 ### Base compartida de Potencia OTN
-Con un enlace del equipo (`#otn=…`) todos ven el mismo mapa e historial, guardados en Supabase. El esquema está en `supabase/otn.sql`: las tablas no se exponen y cada llamada exige la clave del enlace, de la que solo se guarda su huella SHA-256. Hay dos tipos, «ver» y «editar» (sube informes y cambia umbrales). Para retirar un enlace, borra su fila de `otn.access`. **No publiques los enlaces ni las claves en este repositorio.**
+Todos los usuarios ven el mismo mapa e historial, guardados en Supabase (`supabase/otn.sql`). Las tablas no se exponen y cada llamada exige una sesión. Los enlaces `#otn=…` anteriores están anulados.
