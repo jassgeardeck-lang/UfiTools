@@ -44,7 +44,7 @@ dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);border:1p
 </main>
 <dialog id="clave" aria-labelledby="claveTit"><h2 id="claveTit">Contraseña temporal</h2><div class="datos"><span>Usuario</span><b id="cUsuario"></b><span>Contraseña</span><b id="cClave"></b></div><p class="muted">Cópiala ahora: no se vuelve a mostrar. Envíala en privado, no por un grupo.</p><div class="row"><button id="copiar">Copiar</button><button id="listo" class="primary">Listo</button></div></dialog>
 <dialog id="confirma"><h2 id="pregunta"></h2><p class="muted" id="detalle"></p><div class="row" style="margin-top:16px"><button id="no">Cancelar</button><button id="si" class="primary">Continuar</button></div></dialog>
-<script src="acceso.js?v=1.0.0"></script>
+<script src="acceso.js?v=1.1.0"></script>
 <script>
 const $=id=>document.getElementById(id)
 const fecha=v=>v?new Date(v).toLocaleString('es-EC',{dateStyle:'short',timeStyle:'short'}):'Nunca'
@@ -58,7 +58,7 @@ $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText('UfiTools\
 async function carga(){
  const d=await Acceso.rpc('ufi_admin_lista')
  $('lista').replaceChildren(...d.usuarios.map(u=>{
-  const tr=crea('tr',null,u.activo?'':'off'),p=crea('td',u.nombre),a=crea('td',u.rol==='admin'?'Administradora':u.activo?'Operador':'Desactivado'),s=crea('td'),fin=crea('td',null,'fin')
+  const tr=crea('tr',null,u.activo?'':'off'),p=crea('td',u.nombre),a=crea('td',u.rol==='admin'?'Administrador':u.activo?'Operador':'Desactivado'),s=crea('td'),fin=crea('td',null,'fin')
   p.append(crea('small',u.usuario));if(u.cambiar_clave&&u.activo)a.append(crea('small','Contraseña temporal'))
   if(u.rol==='admin')s.textContent='Sí';else{
    const c=crea('input');c.type='checkbox';c.checked=u.puede_subir;c.setAttribute('aria-label','Permitir que '+u.nombre+' suba potencias')

@@ -1,6 +1,6 @@
 -- Usuarios y permisos de UfiTools. Requiere supabase/otn.sql.
 -- Las cuentas las gestiona Supabase Auth; aquí solo está quién es cada una y qué puede hacer.
--- Una cuenta sin perfil activo no accede a nada. La administradora necesita además el código del celular (aal2).
+-- Una cuenta sin perfil activo no accede a nada. El administrador necesita además el código del celular (aal2).
 create schema if not exists app;
 revoke all on schema app from public;
 
@@ -34,7 +34,7 @@ begin
   return p;
 end $$;
 
--- Igual que app.yo(), pero con la contraseña ya cambiada y, en la administradora, con el código del celular.
+-- Igual que app.yo(), pero con la contraseña ya cambiada y, en el administrador, con el código del celular.
 create function app.autorizado() returns app.perfiles
 language plpgsql stable set search_path = '' as $$
 declare p app.perfiles := app.yo();
@@ -48,11 +48,11 @@ create function app.admin() returns app.perfiles
 language plpgsql stable set search_path = '' as $$
 declare p app.perfiles := app.autorizado();
 begin
-  if p.rol <> 'admin' then raise exception 'Solo la administradora puede hacer esto.' using errcode = '42501'; end if;
+  if p.rol <> 'admin' then raise exception 'Solo el administrador puede hacer esto.' using errcode = '42501'; end if;
   return p;
 end $$;
 
--- Al cambiar la contraseña deja de ser temporal. El restablecimiento de la administradora vuelve a marcarla después.
+-- Al cambiar la contraseña deja de ser temporal. El restablecimiento del administrador vuelve a marcarla después.
 create function app.clave_cambiada() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -91,7 +91,7 @@ begin
   insert into app.registro (autor, accion, sobre) values (a.usuario, 'Creó el usuario', p_usuario);
 end $$;
 
--- Sin p_id solo comprueba que quien llama es la administradora. Con p_id comprueba también que puede cambiar esa clave.
+-- Sin p_id solo comprueba que quien llama es el administrador. Con p_id comprueba también que puede cambiar esa clave.
 create function public.ufi_admin_puede(p_id uuid default null) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 declare a app.perfiles := app.admin(); x app.perfiles;
@@ -99,7 +99,7 @@ begin
   if p_id is not null then
     select * into x from app.perfiles where id = p_id;
     if x.id is null then raise exception 'Ese usuario no existe.' using errcode = '22023'; end if;
-    if x.rol = 'admin' then raise exception 'La contraseña de la administradora solo la cambia ella.' using errcode = '42501'; end if;
+    if x.rol = 'admin' then raise exception 'La contraseña del administrador solo la cambia él mismo.' using errcode = '42501'; end if;
   end if;
   return true;
 end $$;
@@ -120,7 +120,7 @@ declare a app.perfiles := app.admin(); x app.perfiles;
 begin
   select * into x from app.perfiles where id = p_id for update;
   if x.id is null then raise exception 'Ese usuario no existe.' using errcode = '22023'; end if;
-  if x.rol = 'admin' and not p_activo then raise exception 'No se puede desactivar a la administradora.' using errcode = '42501'; end if;
+  if x.rol = 'admin' and not p_activo then raise exception 'No se puede desactivar al administrador.' using errcode = '42501'; end if;
   update app.perfiles set nombre = btrim(p_nombre), puede_subir = p_subir, activo = p_activo where id = p_id;
   if not p_activo then delete from auth.sessions where user_id = p_id; end if;
   insert into app.registro (autor, accion, sobre) values (a.usuario, concat_ws(' · ',
@@ -154,6 +154,6 @@ grant execute on function public.ufi_yo(), public.ufi_admin_lista(), public.ufi_
   public.ufi_admin_clave(uuid), public.ufi_admin_cambiar(uuid, text, boolean, boolean) to authenticated;
 grant execute on function public.otn_sync(text, bigint, int), public.otn_import(text, jsonb, jsonb, boolean), public.otn_settings(text, numeric, numeric) to authenticated;
 
--- Después de crear la cuenta de la administradora en el panel de Supabase (Authentication > Users):
+-- Después de crear la cuenta del administrador en el panel de Supabase (Authentication > Users):
 --   insert into app.perfiles (id, usuario, nombre, rol, puede_subir, cambiar_clave)
 --   select id, 'usuario', 'Nombre', 'admin', true, false from auth.users where email = '…';

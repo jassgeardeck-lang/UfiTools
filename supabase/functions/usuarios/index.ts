@@ -1,4 +1,4 @@
-// Crea cuentas y restablece contraseñas. Solo para la administradora: cada llamada se comprueba en la base
+// Crea cuentas y restablece contraseñas. Solo paral administrador: cada llamada se comprueba en la base
 // con su propia sesión (perfil admin, activo y con el código del celular) antes de usar la clave del servidor.
 const ORIGENES = ['https://jassgeardeck-lang.github.io']
 const env = (k: string) => Deno.env.get(k) ?? ''

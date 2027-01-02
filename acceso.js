@@ -87,7 +87,13 @@ async function cerrar(){
  try{localStorage.removeItem(K);localStorage.removeItem(ENLACE)}catch{}
  cambio()
 }
+// Trae el nombre y los permisos actuales al abrir la página.
+async function actualizar(){
+ if(!leer())return
+ try{const p=await rpc('ufi_yo'),s=leer(),n={usuario:p.usuario,nombre:p.nombre,rol:p.rol,puede_subir:p.puede_subir}
+  if(s&&JSON.stringify(n)!==JSON.stringify(s.perfil))guardar({...s,perfil:n})}catch{}
+}
 async function salir(){const s=leer();await cerrar();if(s)await pedir('/auth/v1/logout?scope=local',{token:s.access_token}).catch(()=>{})}
 globalThis.addEventListener?.('storage',e=>{if(e.key===K||e.key===null)cambio()})
-globalThis.Acceso={sesion:leer,rpc,entrar,codigo,nuevaClave,salir,cancelar(){paso=null},servidor:datos=>conSesion('/functions/v1/usuarios',datos),alCambiar:f=>avisar.push(f)}
+globalThis.Acceso={sesion:leer,rpc,entrar,codigo,nuevaClave,salir,actualizar,cancelar(){paso=null},servidor:datos=>conSesion('/functions/v1/usuarios',datos),alCambiar:f=>avisar.push(f)}
 })()
