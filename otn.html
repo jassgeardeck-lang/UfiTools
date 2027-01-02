@@ -21,7 +21,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(
 #focus{min-width:0;padding:20px;background:var(--panel)}
 #focus h2{font-size:21px}
 #focus svg{width:100%;display:block;max-height:300px}
-#focus .stats{margin:16px 0;gap:9px}
+#focus .stats{margin:16px 0;gap:9px;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 #focus .stat{padding:12px}
 #focus .stat b{font-size:21px}
 #neo .tag{border-radius:6px;background:var(--soft);padding:4px 9px;color:var(--ice);font-size:12px}
@@ -33,12 +33,16 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(
 <header><svg class="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#143d38"/><g stroke="#58efb8" stroke-width="2" fill="#143d38"><path d="M10 24L20 10L30 24L20 31Z M10 24H30"/><circle cx="10" cy="24" r="3.5"/><circle cx="30" cy="24" r="3.5"/><circle cx="20" cy="10" r="3.5"/></g></svg><div class="grow"><h1>OTN <span class="green">/</span> Potencia óptica</h1><small id="cut"></small></div><a class="btn" id="jump" style="text-decoration:none" target="_blank" rel="noopener"></a><button id="backup">Respaldar</button><button class="primary" id="upload">↑ Importar Excel</button><input type="file" multiple hidden id="file" accept=".xls,.xlsx,.json"></header>
 <main><div class="row legend card" id="strip" style="margin-bottom:12px"></div><div id="status" role="status"></div><section id="empty" class="card empty" hidden><h2>Falta cargar el diagrama y las lecturas</h2><p></p><button class="primary" id="emptyUpload">Elegir OTN_paquete_privado.json</button></section><nav id="switch" aria-label="Secciones"><button id="topTab" class="active" onclick="location.hash='topologia'">Topología OTN</button><button id="neoTab" onclick="location.hash='neo-gear'">◈ &nbsp; Neo Gear</button><button id="audit">Interconexiones</button><button onclick="historyList()">Históricos</button><button onclick="config()">Alarmas</button><button onclick="reportsPane()">Reportes</button></nav>
 <section id="neo" hidden>
-<div class="row" style="margin:6px 0 16px"><div class="grow"><h2 style="font-size:23px">Neo Gear <span class="tag">1.0</span></h2><p class="mut" id="neoCount"></p></div><span class="tag">Análisis estadístico · CUR diario</span><button onclick="exportNeo()">Exportar CSV</button></div>
-<div class="nlayout"><aside class="panel card"><div class="tools"><input id="neoQuery" type="search" placeholder="Ciudad, equipo o puerto" aria-label="Buscar tramo" oninput="paintNeo()" class="wide"><select id="neoMode" onchange="paintNeo()" class="wide"><option value="all">Todos los objetos</option><option value="ready">Tendencia vigente</option><option value="alert">Revisar pérdida o caída atípica</option><option value="past">Solo tendencia histórica</option><option value="short">Historial insuficiente</option></select></div><div id="series"></div></aside><article class="card" id="focus"></article></div>
+<div class="row" style="margin:6px 0 16px"><div class="grow"><h2 style="font-size:23px">Neo Gear <span class="tag">2.0</span></h2><p class="mut" id="neoCount"></p><p class="amber" id="neoAge" hidden></p></div><span class="tag">Análisis estadístico · cierres diarios</span><button onclick="exportNeo()">Exportar CSV</button></div>
+<div class="nlayout"><aside class="panel card"><div class="tools"><input id="neoQuery" type="search" placeholder="Ciudad, equipo o puerto" aria-label="Buscar tramo" oninput="paintNeo()" class="wide"><select id="neoMode" aria-label="Filtrar objetos" onchange="paintNeo()" class="wide"><option value="all">Todos los objetos</option><option value="alert">Con alarma</option><option value="ready">Con historial suficiente</option><option value="short">Historial insuficiente</option><option value="past">Sin cierre válido reciente</option><option value="none">Sin ninguna lectura válida</option></select></div><div id="series"></div></aside><article class="card" id="focus"></article></div>
 <details class="card gap pad"><summary>Cómo interpreta Neo Gear las mediciones</summary>
-<p>La tendencia usa entre 5 y 14 cierres diarios válidos consecutivos del mismo objeto. Si hay varios cierres de un día, se conserva el último. Un día ausente o inválido interrumpe la serie. Se muestra la última secuencia que termina en una lectura válida. Si el último dato es inválido o anterior al día más reciente del informe, el análisis queda como histórico.</p>
-<p>La pendiente es la mediana de las pendientes entre pares de puntos (Theil–Sen). Un signo negativo indica descenso. La pérdida es el mejor CUR válido registrado menos el último CUR válido. Una caída atípica requiere que el cierre caiga por debajo de la mediana de los cierres previos en al menos 0,50 dB o tres desviaciones absolutas medianas escaladas, el valor que sea mayor. Es una regla exploratoria independiente de los límites del receptor.</p>
-<p>La línea discontinua prolonga la pendiente desde el último dato vigente. No estima una probabilidad de falla. No se ha entrenado un modelo OTN y las señales estadísticas no envían correos.</p></details></section>
+<p><b>Serie.</b> Usa la última lectura válida de cada día, entre 5 y 14 días. Tolera hasta dos días seguidos sin dato. Un objeto está al día si su último cierre válido está a menos de 30 horas del cierre más reciente de la base, porque cada equipo cierra a una hora distinta.</p>
+<p><b>Referencia y pérdida.</b> La referencia es la mejor potencia sostenida: la mediana más alta de tres cierres seguidos. Así, una medición alta aislada no deja al tramo en alarma para siempre. La pérdida es la referencia menos la última lectura.</p>
+<p><b>Crítica.</b> Pérdida igual o mayor al umbral crítico, o señal apagada en al menos dos de los últimos tres cierres.</p>
+<p><b>Advertencia.</b> Pérdida sobre el umbral de advertencia; señal apagada durante el último período (MIN de −50 dBm o menos); caída por debajo de lo normal en dos cierres seguidos; u oscilación, cuando el MIN baja del CUR tanto como el umbral crítico.</p>
+<p><b>Preventiva.</b> Tendencia de bajada clara que, de seguir igual, alcanza un umbral en 7 días o menos. También la primera caída fuera de lo normal, que queda en vigilancia hasta el cierre siguiente.</p>
+<p><b>Tendencia.</b> La pendiente es la mediana de las pendientes entre pares de días (Theil–Sen). Solo se considera tendencia si la mayoría de los pares coincide en la dirección y el cambio total es de 0,40 dB o más. Sin tendencia clara no se dibuja proyección.</p>
+<p>Son reglas estadísticas: no conocen la sensibilidad del receptor de cada tarjeta ni estiman una probabilidad de falla. Confirma siempre en el gestor.</p></details></section>
 <div id="topArea"><div id="metrics" class="stats"></div><div class="grid">
 <section id="mapbox" class="card panel"><div class="tools"><h2 class="grow">Topología OTN</h2><select id="find" aria-label="Ir a equipo"></select><button id="minus">−</button><button id="plus">+</button><button id="fit">Ajustar</button><button id="full" title="Pantalla completa">⛶</button></div><div class="plot" id="plot"><svg id="map" viewBox="0 0 2310 1640"></svg><div class="tip" hidden id="tip"></div></div><div class="legend row"><span class="green">● Bajo umbral</span><span>○ Sin comparación · 🟠 Advertencia · 🔴 Crítica</span><span class="grow"></span>Rueda para ampliar · Clic para ver detalle</div></section>
 <aside class="card panel"><div class="pad"><h2>Mejores potencias</h2><small>Por origen y puerto · CUR en dBm</small><input id="filter" placeholder="Buscar ciudad, tramo o puerto…"></div><div class="row" style="padding:0 14px 12px;gap:4px"><button class="tab on" id="all">Todos</button><button class="tab" id="valid">Con récord</button><button class="tab" id="missing">Sin válidos</button></div><div class="item head"><span>Origen → destino</span><b>Última</b><b>Récord</b></div><div id="list" class="scroll grow"></div><div class="legend"><span class="amber">● Inválida</span> · Excluida del récord y de los cambios validados.</div></aside></div>
@@ -46,7 +50,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(
 <dialog id="modal"><div class="tools"><h2 id="title" class="grow"></h2><button onclick="modal.close()">Cerrar ×</button></div><div class="pad" id="body"></div></dialog>
 <script src="acceso.js?v=1.2.0"></script>
 <script>
-const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,''),city=k=>N[k]?.[0]||'Sin asociar',name=k=>city(k).toLowerCase().replace(/(^| )\w/g,c=>c.toUpperCase()).replace(/\b(dci|ufi|v\.i\.|\d\.\dt)/gi,c=>c.toUpperCase()),num=x=>Number.isFinite(x)?x.toFixed(2):'—',ok=r=>r?.[7]==='Valid',date=r=>r?.[3].slice(0,10)||'',stamp=r=>r?r[3].slice(0,16):'Sin lectura',delta=(a,b)=>ok(a)&&ok(b)?(a[5]>b[5]?'+':'')+num(a[5]-b[5])+' dB':'—',shift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,''),city=k=>N[k]?.[0]||'Sin asociar',name=k=>city(k).toLowerCase().replace(/(^| )\w/g,c=>c.toUpperCase()).replace(/\b(dci|ufi|v\.i\.|\d\.\dt)/gi,c=>c.toUpperCase()),num=x=>Number.isFinite(x)?x.toFixed(2).replace(/^-(0\.00)$/,'$1'):'—',ok=r=>r?.[7]==='Valid',date=r=>r?.[3].slice(0,10)||'',stamp=r=>r?r[3].slice(0,16):'Sin lectura',delta=(a,b)=>ok(a)&&ok(b)?(a[5]>b[5]?'+':'')+num(a[5]-b[5])+' dB':'—',shift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
 // Mapa y mediciones no forman parte del código: se cargan desde un archivo privado y quedan en este navegador.
 const FORMAT='UfiTools/otn/1',VIEW=[0,0,2310,1640]
 let N={},L=[],aliases={},provisional=[],topology=null
@@ -185,7 +189,8 @@ async function pushTeam(data,map,report,files=[]){
  if(map&&JSON.stringify(map)===JSON.stringify(topology))map=null
  let n=0;for(let i=0;i===0||i<data.length;i+=2000)n+=(await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report})).changed
  const turno=files.length?await Acceso.rpc('ufi_turno_archivos',{p_archivos:files}):[]
- await sync();try{parent.revisarTurno?.()}catch{}return{n,turno}
+ if(syncing)await syncing.catch(()=>{});await sync();try{parent.revisarTurno?.()}catch{}
+ return{n,turno,neo:report?await avisarNeo():''}
 }
 const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('')
 // Resumen de lo que cada archivo aportó al turno.
@@ -206,7 +211,7 @@ async function start(){
    if(a&&!Array.isArray(a)){if(a.format!==FORMAT||!Array.isArray(a.rows))throw Error('Formato incompatible en '+f.name);if(a.topology)map=checkTopology(a.topology);a=a.rows;if(map&&!a.length)continue}
   }else{excel=true;await loadXLSX();const b=await f.arrayBuffer();a=readExcel(b);files.push({nombre:f.name,huella:await hex(b),cierre:a.map(clean).filter(Boolean).reduce((x,r)=>r[3]>x?r[3]:x,'')||null})}
   if(!Array.isArray(a)||!a.some(clean))throw Error('Formato incompatible en '+f.name);input=input.concat(a)}
- if(teamKey){const m=merge(input,rows),{n,turno}=await pushTeam(merge(input).data,map,excel,files);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).'+resumenTurno(turno);return}
+ if(teamKey){const m=merge(input,rows),{n,turno,neo}=await pushTeam(merge(input).data,map,excel,files);$('status').textContent=(map?'Mapa de la red enviado. ':'')+n+' lecturas nuevas o corregidas para todo el equipo · '+m.skip+' filas incompatibles · '+m.conflict+' conflictos válidos (se conservó el primero).'+resumenTurno(turno)+neo;return}
  let before=rows.filter(ok).at(-1)?.[3]||'',m=merge(input,rows),next={...settings},newest=m.data.filter(ok).reduce((x,r)=>r[3]>x?r[3]:x,'')
  if(excel&&newest>before)next.last_upload_utc=new Date().toISOString()
  await save({all:m.data,settings:next,...(map?{topology:map}:{})});settings=next;if(map)useTopology(map);index(m.data);render()
@@ -240,7 +245,7 @@ async function start(){
 function save(values){if(!db)return;return new Promise((resolve,reject)=>{let t=db.transaction('history','readwrite'),s=t.objectStore('history');for(const [k,v] of Object.entries(values))s.put(v,k);t.oncomplete=resolve;t.onabort=()=>reject(Error('No hay espacio para guardar.'))})}
 let settings={warn:1,critical:3,last_upload_utc:''}
 const ectime=t=>new Date(t-18e6).toISOString().slice(0,16).replace('T',' '),lastValid=()=>rows.filter(ok).at(-1)?.[3],baseTime=()=>Date.parse(settings.last_upload_utc||(lastValid()||'').replace(' ','T')+'-05:00'),deadline=()=>baseTime()+864e5
-function loss(g){return g.best&&ok(g.last)&&date(g.last)===latest?+(g.best[5]-g.last[5]).toFixed(3):null}
+function loss(g){return g.best&&ok(g.last)&&fresco(g.last)?+(g.best[5]-g.last[5]).toFixed(3):null}
 function level(g){let x=loss(g);return x==null?0:x>=settings.critical?3:x>=settings.warn?2:1}
 const color=['#287560','#41cf9b','#ffbd54','#ff6479'],label=['Sin comparación','Bajo umbral','Advertencia','Crítica']
 function updateStrip(){
@@ -249,7 +254,7 @@ function updateStrip(){
  $('config').onclick=config;$('rank').onclick=rank
 }
 function config(){
- show('Alarmas y umbrales','<form id="prefs"><h3>Retraso en la carga del histórico</h3><p class="note">El panel marca «Histórico pendiente» cuando pasan 24 horas desde la última carga que aportó un cierre válido más reciente. Hora de Ecuador. El aviso se ve al abrir el panel; no se envían correos.</p><h3 class="gap">Pérdida respecto al mejor CUR válido</h3><p class="note">Valores iniciales orientativos. No sustituyen los límites ópticos de cada tarjeta. El semáforo solo clasifica muestras válidas del último día del conjunto.</p><div class="row"><label>Advertencia (dB) <input id="warn" required type="number" step=".01" min=".01" max="100" value="'+settings.warn+'"></label><label>Crítica (dB) <input id="crit" required type="number" step=".01" min=".01" max="100" value="'+settings.critical+'"></label></div><p class="amber gap" id="msg"></p><button class="primary">Guardar configuración</button></form>')
+ show('Alarmas y umbrales','<form id="prefs"><h3>Retraso en la carga del histórico</h3><p class="note">El panel marca «Histórico pendiente» cuando pasan 24 horas desde la última carga que aportó un cierre válido más reciente. Hora de Ecuador. El aviso se ve al abrir el panel. Los turnos sin informe y las alarmas preventivas se avisan por Telegram si el administrador lo activa.</p><h3 class="gap">Pérdida respecto al mejor CUR válido</h3><p class="note">Valores iniciales orientativos. No sustituyen los límites ópticos de cada tarjeta. El semáforo solo clasifica muestras válidas de las últimas 30 horas del conjunto.</p><div class="row"><label>Advertencia (dB) <input id="warn" required type="number" step=".01" min=".01" max="100" value="'+settings.warn+'"></label><label>Crítica (dB) <input id="crit" required type="number" step=".01" min=".01" max="100" value="'+settings.critical+'"></label></div><p class="amber gap" id="msg"></p><button class="primary">Guardar configuración</button></form>')
  $('prefs').onsubmit=async e=>{e.preventDefault();try{
  let b={...settings,warn:+$('warn').value,critical:+$('crit').value}
  if(b.warn>=b.critical)throw Error('El umbral crítico debe superar al de advertencia.')
@@ -271,56 +276,97 @@ function report(){
 }
 
 let neoData=[],neoKey=''
+const DIA=864e5,ms=t=>Date.parse(t.replace(' ','T')+'Z'),dias=(a,b)=>(Date.parse(date(a))-Date.parse(date(b)))/DIA
+// Cada equipo cierra a su hora: está al día si su cierre queda a menos de 30 horas del más reciente de la base.
+const fresco=r=>!!r&&ms(rows.at(-1)[3])-ms(r[3])<=30*36e5,APAGADA=-50,NIVEL=['Normal','Preventiva','Advertencia','Crítica']
 function middle(a){let x=a.slice().sort((a,b)=>a-b),i=x.length>>1;return x.length%2?x[i]:(x[i-1]+x[i])/2}
 function analyzePort(g){
- const daily=new Map(g.hist.map(r=>[date(r),r])),valid=[...daily.values()].filter(ok),last=valid.at(-1),run=[]
- if(last)for(let i=0;i<14;i++){let v=daily.get(shift(date(last),i));if(!ok(v))break;run.unshift(v)}
- const active=!!last&&last===g.last&&date(last)===latest,ready=run.length>=5
- const drop=last?+(g.best[5]-last[5]).toFixed(4):null
- let slope=null,limit=null,base=null,unusual=false,projection=[]
+ const daily=new Map;for(const r of g.hist)if(ok(r))daily.set(date(r),r)
+ const valid=[...daily.values()],last=valid.at(-1),run=[],E=1e-8
+ for(let i=valid.length-1;i>=0&&dias(last,valid[i])<14&&(!run.length||dias(run[0],valid[i])<=3);i--)run.unshift(valid[i])
+ const active=fresco(last),ready=run.length>=5,cur=valid.map(r=>r[5])
+ const ref=!last?null:cur.length<3?Math.max(...cur):Math.max(...cur.slice(2).map((_,i)=>middle(cur.slice(i,i+3)))),drop=last?Math.max(0,+(ref-last[5]).toFixed(4)):null
+ let slope=null,trend=false,limit=null,base=null,unusual=false,held=false,projection=[],eta=null,goal=null
  if(ready){
- let pairs=[]
- for(let i=0;i<run.length;i++)for(let j=0;j<i;j++)pairs.push((run[i][5]-run[j][5])/(i-j))
- slope=middle(pairs)
- let before=run.slice(0,-1).map(r=>r[5]);base=middle(before);limit=Math.max(.5,3*1.4826*middle(before.map(v=>Math.abs(v-base))))
- unusual=base-last[5]+1e-8>=limit
- if(active)projection=[1,2,3].map(i=>last[5]+slope*i)
+  const pairs=[];for(let i=0;i<run.length;i++)for(let j=0;j<i;j++)pairs.push((run[i][5]-run[j][5])/dias(run[i],run[j]))
+  slope=middle(pairs)
+  const agree=Math.abs(pairs.filter(p=>p>E).length-pairs.filter(p=>p<-E).length)/pairs.length
+  trend=agree>=.6&&Math.abs(slope*dias(last,run[0]))+E>=.4
+  const before=run.slice(0,run.length>=7?-3:-1).map(r=>r[5]);base=middle(before);limit=Math.max(.5,3*1.4826*middle(before.map(v=>Math.abs(v-base))))
+  unusual=base-last[5]+E>=limit;held=unusual&&base-run.at(-2)[5]+E>=limit
+  if(active&&trend){projection=[1,2,3].map(i=>last[5]+slope*i)
+   if(slope<0){goal=drop+E<settings.warn?settings.warn:drop+E<settings.critical?settings.critical:null;if(goal)eta=Math.max(1,Math.ceil((goal-drop)/-slope-E))}}
  }
- const alert=active&&(drop>=settings.warn||unusual)
- return {g,run,last,active,ready,drop,slope,base,limit,unusual,projection,alert,kind:!ready?'short':active?'ready':'past',count:valid.length}
+ const why=[],add=(n,t,send=true)=>why.push({n,t,send})
+ if(active){
+  const off=run.slice(-3).filter(r=>dias(last,r)<=3&&r[6]<=APAGADA).length
+  if(drop+E>=settings.critical)add(3,'Pérdida de '+num(drop)+' dB, sobre el umbral crítico de '+num(settings.critical)+' dB.')
+  else if(drop+E>=settings.warn)add(2,'Pérdida de '+num(drop)+' dB, sobre el umbral de '+num(settings.warn)+' dB.')
+  if(last[6]<=APAGADA)add(off>1?3:2,off>1?'La señal se apagó en '+off+' de los últimos 3 cierres (MIN '+num(last[6])+' dBm).':'La señal se apagó durante el último período (MIN '+num(last[6])+' dBm) y volvió.')
+  else if(last[5]-last[6]+E>=settings.critical)add(2,'Oscilación: la potencia bajó hasta '+num(last[6])+' dBm, '+num(last[5]-last[6])+' dB menos que la última lectura.')
+  if(held)add(2,'Caída sostenida: '+num(base-last[5])+' dB bajo lo normal en dos cierres seguidos.')
+  else if(unusual)add(1,'Caída nueva de '+num(base-last[5])+' dB bajo lo normal. En vigilancia hasta el próximo cierre.',false)
+  if(eta&&eta<=7)add(1,'Baja '+num(-slope)+' dB por día. De seguir igual, llega a '+num(goal)+' dB de pérdida en '+eta+(eta===1?' día.':' días.'))
+ }
+ why.sort((a,b)=>b.n-a.n)
+ const nivel=why[0]?.n||0
+ return {g,run,last,active,ready,ref,drop,slope,trend,base,limit,unusual,held,projection,eta,why,nivel,alert:nivel>0,kind:!last?'none':!active?'past':ready?'ready':'short',count:valid.length}
 }
+// Compara con el otro sentido del mismo tramo para orientar dónde mirar.
+function remote(v,all){
+ if(!v.alert||!v.g.a||!v.g.b)return ''
+ const o=all.filter(x=>x.active&&x.g.a===v.g.b&&x.g.b===v.g.a);if(!o.length)return 'No hay lectura reciente del otro sentido para comparar.'
+ return o.some(x=>x.nivel>1)?'El otro sentido también está alterado: empieza por la fibra del tramo.':'El otro sentido está estable: empieza por el conector, el patchcord o la tarjeta de este extremo y del transmisor remoto.'
+}
+const analyzeAll=()=>G.map(analyzePort).sort((a,b)=>b.nivel-a.nivel||Number(b.active)-Number(a.active)||Number(b.ready)-Number(a.ready)||(b.drop??-1)-(a.drop??-1)||a.g.o.localeCompare(b.g.o))
+// Tras subir un informe, la base guarda las alarmas y avisa solo de lo nuevo o de lo que empeoró.
+async function avisarNeo(){
+ if(!rows.length)return ''
+ try{
+  const v=analyzeAll().filter(x=>x.active),plain=x=>(x.g.a?name(x.g.a):x.g.local)+' → '+(x.g.b?name(x.g.b):x.g.dest||'?')
+  const r=await rpcNeo({p_alertas:v.filter(x=>x.why.some(w=>w.send)).map(x=>{const w=x.why.find(w=>w.send);return{o:x.g.o,tramo:plain(x),puerto:x.g.port,nivel:w.n,motivo:w.t,cierre:x.last[3],cur:x.last[5]}}),p_evaluados:v.map(x=>({o:x.g.o,c:x.last[3]}))})
+  return r.estado==='ok'&&r.abiertas?' Neo Gear: '+r.abiertas+(r.abiertas===1?' alarma abierta':' alarmas abiertas')+(r.avisadas?', '+r.avisadas+(r.avisadas===1?' avisada':' avisadas')+' por Telegram.':'.'):''
+ }catch{return ' No se pudieron registrar las alarmas de Neo Gear; se intentará en la próxima carga.'}
+}
+const rpcNeo=a=>Acceso.rpc('ufi_neo_alertas',a)
 function refreshNeo(){
- neoData=G.map(analyzePort).sort((a,b)=>Number(b.alert)-Number(a.alert)||Number(b.ready&&b.active)-Number(a.ready&&a.active)||Number(b.ready)-Number(a.ready)||(b.drop??-1)-(a.drop??-1))
- let n=k=>neoData.filter(x=>x.kind===k).length
- $('neoCount').textContent=latest+'  ·  '+n('ready')+' tendencias vigentes  ·  '+n('past')+' históricas  ·  '+n('short')+' series insuficientes'
+ neoData=analyzeAll()
+ const pl=(n,t)=>n+' '+t+(n===1?'':'s'),c=f=>neoData.filter(f).length,lv=n=>c(x=>x.nivel===n),h=(Date.now()-ms(rows.at(-1)[3])-5*36e5)/36e5
+ $('neoCount').textContent=[pl(lv(3),'crítica'),pl(lv(2),'advertencia'),pl(lv(1),'preventiva'),c(x=>x.active&&!x.alert)+' sin alarma',c(x=>x.kind==='past')+' sin cierre reciente',c(x=>x.kind==='none')+' sin lecturas válidas'].join('  ·  ')
+ $('neoAge').hidden=h<=30;$('neoAge').textContent='El último cierre es del '+stamp(rows.at(-1))+', hace '+Math.floor(h/24)+(Math.floor(h/24)===1?' día':' días')+'. Las alarmas describen ese momento, no el de ahora.'
  paintNeo()
 }
 function screenNeo(){
  let on=location.hash==='#neo-gear'
  $('neo').hidden=!on;$('topArea').hidden=on
  $('neoTab').classList.toggle('active',on);$('topTab').classList.toggle('active',!on)
- if(on){if(G.length)refreshNeo();else{$('neoCount').textContent='Importa datos para analizar tendencias.';$('series').innerHTML=$('focus').innerHTML=''}}
+ if(on){if(G.length)refreshNeo();else{$('neoAge').hidden=true;$('neoCount').textContent='Importa datos para analizar tendencias.';$('series').innerHTML=$('focus').innerHTML=''}}
 }
+const NEOCOLOR=['var(--mut)','var(--ice)','#ffbd54','#ff6479']
 function paintNeo(){
  let q=norm($('neoQuery').value),m=$('neoMode').value,a=neoData.filter(x=>(m==='all'||m===x.kind||(m==='alert'&&x.alert))&&norm(tag(x.g)+x.g.o+x.g.port).includes(q))
- if(!a.length){$('series').innerHTML='';$('focus').innerHTML='<p class="mut">No hay series que coincidan con el filtro.</p>';return}
+ if(!a.length){$('series').innerHTML='';$('focus').innerHTML='<p class="mut">'+(m==='alert'&&!q?'No hay alarmas con los datos actuales.':'No hay objetos que coincidan con el filtro.')+'</p>';return}
  let v=a.find(x=>x.g.o===neoKey)||a[0];neoKey=v.g.o
- let pos=$('series').scrollTop
- $('series').innerHTML=a.map(x=>'<button class="'+(x===v?'current':'')+'" onclick="neoKey=G['+x.g.i+'].o;paintNeo()"><b>'+tag(x.g)+'</b><small>'+esc(x.g.port)+' · '+(x.alert?'Revisar':x.ready?(x.active?'Vigente':'Histórica'):'Serie '+x.run.length+'/5')+' · '+(x.last?date(x.last):'Sin válidos')+'</small></button>').join('')
- $('series').scrollTop=pos
- let {g,run,last,drop,slope,ready,active,unusual,projection,base,limit}=v
- let message=!ready?'Faltan '+(5-run.length)+' cierres diarios válidos consecutivos para completar la serie mínima.':!active?'Tendencia histórica. Falta un cierre válido del último día para actualizar el análisis.':unusual?'Caída atípica. Verifica la lectura en el gestor y contrasta el extremo remoto.':drop>=settings.warn?'Pérdida sobre el umbral configurado. Revisa el tramo y su extremo remoto.':'Sin caída atípica según la regla estadística.'
- $('focus').innerHTML='<div class="row"><h2 class="grow">'+tag(g)+'</h2><button onclick="detail('+g.i+')">Ver histórico ↗</button></div><p class="note">'+esc(g.o)+'</p><div class="stats">'+stat('Última válida',num(last?.[5]),last?stamp(last):'Sin datos')+stat('Mejor CUR',num(g.best?.[5]),'dBm · histórico')+stat('Pérdida',num(drop),'dB frente al récord')+stat('Pendiente',ready?num(slope):'—','dB/día · '+run.length+' cierres')+'</div><div class="row"><h3 class="grow">Potencia óptica · dBm</h3><small class="ice">● Observada</small>'+(projection.length?'<small>┄ Escenario lineal</small>':'')+'</div>'+(run.length?plotNeo(v):'<p class="note">El archivo contiene únicamente registros inválidos para este objeto.</p>')+'<div class="notice"><b class="'+(v.alert?'amber':'ice')+'">'+message+'</b>'+(ready?'<p class="mut">Mediana previa '+num(base)+' dBm · Caída mínima atípica '+num(limit)+' dB</p>':'')+'</div>'+(projection.length?'<p class="note">Si continúa la pendiente actual, los escenarios en dBm son</p><div class="row">'+projection.map((p,i)=>'<span class="tag">+'+(i+1)*24+' h &nbsp; '+num(p)+'</span>').join('')+'</div>':'')+'<p class="mut gap">Exploración estadística sin probabilidad de falla. La señal requiere validación operativa.</p>'
+ let pos=$('series').scrollTop,focused=$('series').contains(document.activeElement)
+ const state=x=>x.alert?'<b style="display:inline;color:'+NEOCOLOR[x.nivel]+'">'+NIVEL[x.nivel]+'</b>':x.kind==='none'?'Sin lecturas válidas':x.kind==='past'?'Sin cierre reciente':x.ready?'Normal':'Historial '+x.run.length+' de 5'
+ $('series').innerHTML=a.map(x=>'<button class="'+(x===v?'current':'')+'"'+(x===v?' aria-current="true"':'')+' onclick="neoKey=G['+x.g.i+'].o;paintNeo()"><b>'+tag(x.g)+'</b><small>'+esc(x.g.port)+' · '+state(x)+' · '+(x.last?date(x.last):'—')+'</small></button>').join('')
+ $('series').scrollTop=pos;if(focused)$('series').querySelector('.current')?.focus({preventScroll:true})
+ let {g,run,last,ref,drop,slope,trend,ready,active,projection,base,limit,why}=v,best=g.best?.[5],spike=best-ref>=.5
+ const calm=v.kind==='none'?'Este objeto solo tiene lecturas inválidas. Suele pasar el primer día de monitoreo, cuando el período no está completo.':!active?'Sin un cierre válido reciente. Su último dato es del '+stamp(last)+'.':!ready?'Sin alarma. Faltan '+(5-run.length)+' días con lectura válida para analizar la tendencia.':'Sin alarma: la potencia está dentro de lo normal.'
+ $('focus').innerHTML='<div class="row"><h2 class="grow">'+tag(g)+'</h2><button onclick="detail('+g.i+')">Ver histórico ↗</button></div><p class="note">'+esc(g.o)+'</p><div class="stats">'+stat('Última',num(last?.[5]),last?stamp(last):'Sin datos')+stat('Referencia',num(ref),spike?'Récord '+num(best)+', no repetido':'dBm · sostenida')+stat('Pérdida',num(drop),'dB vs. referencia')+stat('Mínimo',num(last?.[6]),last?(last[6]<=APAGADA?'dBm · señal apagada':'dBm · último cierre'):'')+stat('Tendencia',!ready?'—':trend?(slope>0?'+':'')+num(slope):'Estable',!ready?run.length+' de 5 días':trend?'dB/día · '+run.length+' días':'sin dirección clara')+'</div><div class="notice" style="border-color:'+NEOCOLOR[v.nivel]+'">'+(why.length?why.map(w=>'<p style="margin:0 0 6px"><b style="color:'+NEOCOLOR[w.n]+'">'+NIVEL[w.n]+'</b> · '+esc(w.t)+'</p>').join('')+'<p class="mut" style="margin:0">'+esc(remote(v,neoData))+'</p>':'<b class="ice">'+esc(calm)+'</b>')+'</div><div class="row gap"><h3 class="grow">Potencia óptica · dBm</h3><small class="ice">● Lectura válida</small>'+(projection.length?'<small>┄ Si sigue la tendencia</small>':'')+'</div>'+(run.length?plotNeo(v):'<p class="note">No hay lecturas válidas que graficar.</p>')+(projection.length?'<div class="row">'+projection.map((p,i)=>'<span class="tag">+'+(i+1)*24+' h &nbsp; '+num(p)+'</span>').join('')+'</div>':'')+(ready?'<p class="mut gap">Lo normal para este tramo es '+num(base)+' dBm. Se considera caída a partir de '+num(limit)+' dB por debajo.</p>':'')+'<p class="mut gap">Regla estadística, no probabilidad de falla. Confirma en el gestor.</p>'
 }
-function plotNeo({run,projection}){
- let values=run.map(r=>r[5]).concat(projection),n=values.length,lo=Math.min(...values)-.18,hi=Math.max(...values)+.18,x=i=>n===1?380:76+625*i/(n-1),y=v=>26+167*(hi-v)/(hi-lo)
- let s='<svg viewBox="0 0 760 239" role="img" aria-label="Potencia diaria y escenario lineal">'
+function plotNeo({run,projection,ref,drop,trend,slope}){
+ const pts=run.map(r=>({d:dias(r,run[0]),v:r[5],t:date(r).slice(5),real:true,off:r[6]<=APAGADA})),end=pts.at(-1).d
+ projection.forEach((v,i)=>pts.push({d:end+i+1,v,t:'+'+24*(i+1)+'h'}))
+ const warn=ref-settings.warn,show=drop>=settings.warn/2||trend&&slope<0,vals=pts.map(p=>p.v).concat(show?warn:[]),lo=Math.min(...vals)-.18,hi=Math.max(...vals)+.18,span=pts.at(-1).d||1,x=p=>pts.length===1?380:76+625*p.d/span,y=v=>26+167*(hi-v)/(hi-lo)
+ let s='<svg viewBox="0 0 760 239" role="img" aria-label="Potencia diaria'+(projection.length?' y proyección':'')+'">'
  for(let j=0;j<=4;j++){let v=hi-j*(hi-lo)/4;s+='<path d="M66 '+y(v)+'H729" style="stroke:var(--line)"/><text x="4" y="'+(y(v)+4)+'" font-size="14" style="fill:var(--mut)">'+num(v)+'</text>'}
- values.forEach((v,i)=>{let real=i<run.length,c=real?'var(--ice)':'var(--ice2)',t=real?date(run[i]).slice(5):'+'+24*(i-run.length+1)+'h'
- if(i)s+='<path d="M'+x(i-1)+' '+y(values[i-1])+'L'+x(i)+' '+y(v)+'" fill="none" style="stroke:'+c+'" stroke-width="3" '+(real?'':'stroke-dasharray="7 6"')+'/>'
- s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4.5" style="fill:'+c+'"><title>'+t+' · '+num(v)+' dBm</title></circle>'
- if(!real||n<11||i%2===0)s+='<text x="'+x(i)+'" y="221" font-size="13" style="fill:'+c+'" text-anchor="middle">'+t+'</text>'})
- return s+'</svg>'
+ if(show)s+='<path d="M66 '+y(warn)+'H729" stroke="#ffbd54" stroke-width="1.5" stroke-dasharray="3 5"/><text x="70" y="'+(y(warn)-6)+'" font-size="12" fill="#ffbd54">Umbral de advertencia</text>'
+ pts.forEach((p,i)=>{const c=p.real?'var(--ice)':'var(--ice2)',q=pts[i-1],gap=q&&p.real&&p.d-q.d>1
+ if(q)s+='<path d="M'+x(q)+' '+y(q.v)+'L'+x(p)+' '+y(p.v)+'" fill="none" style="stroke:'+c+'" stroke-width="'+(gap?1.5:3)+'" '+(p.real&&!gap?'':'stroke-dasharray="'+(gap?'2 5':'7 6')+'"')+'/>'
+ s+='<circle cx="'+x(p)+'" cy="'+y(p.v)+'" r="'+(p.off?6:4.5)+'" style="fill:'+(p.off?'#ff6479':c)+'"><title>'+p.t+' · '+num(p.v)+' dBm'+(p.off?' · la señal se apagó en este período':'')+'</title></circle>'
+ if(!p.real||pts.length<11||(i%2===0&&i<run.length-1)||i===run.length-1)s+='<text x="'+x(p)+'" y="221" font-size="13" style="fill:'+c+'" text-anchor="middle">'+p.t+'</text>'})
+ return s+'</svg>'+(run.some(r=>r[6]<=APAGADA)?'<small style="color:#ff6479">● La señal se apagó en algún momento de ese período</small>':'')
 }
 function historyList(){
  show('Históricos por equipo','<input type="search" id="hq" placeholder="Buscar por ciudad o puerto" class="wide"><div id="hlist" class="scroll gap"></div>')
@@ -329,8 +375,9 @@ function historyList(){
 function reportsPane(){show('Reportes','<div class="row"><button onclick="report()">Informe O&amp;M</button><button onclick="csv()">Cobertura</button><button onclick="exportNeo()">Neo Gear</button><button onclick="rank()">Comparar períodos</button></div>')}
 function exportNeo(){
  if(!G.length)return
- let data=[['Objeto','Ultima valida','CUR dBm','Record dBm','Perdida dB','Dias seguidos','Tendencia dB por dia','Estado','Caida atipica','Escenario 24 h','Escenario 48 h','Escenario 72 h'],...G.map(analyzePort).map(v=>[v.g.o,stamp(v.last),num(v.last?.[5]),num(v.g.best?.[5]),num(v.drop),v.run.length,num(v.slope),!v.ready?'Insuficiente':v.active?'Vigente':'Historica',!v.ready?'—':v.unusual?'Si':'No',...[0,1,2].map(i=>num(v.projection[i]))])]
- download('\ufeff'+data.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-](?!\d)/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'Neo_Gear_'+latest+'.csv','text/csv')
+ const all=analyzeAll(),yes=v=>v?'Si':'No',state={none:'Sin lecturas validas',past:'Sin cierre reciente',short:'Historial insuficiente',ready:'Al dia'}
+ let data=[['Origen','Destino','Puerto','Objeto','Nivel','Motivos','Ultima valida','CUR dBm','MIN dBm','Referencia dBm','Record dBm','Perdida dB','Dias en la serie','Tendencia dB por dia','Tendencia clara','Dias hasta el umbral','Estado','Escenario 24 h','Escenario 48 h','Escenario 72 h'],...all.map(v=>[v.g.a?name(v.g.a):v.g.local,v.g.b?name(v.g.b):v.g.dest,v.g.port,v.g.o,NIVEL[v.nivel],v.why.map(w=>w.t).join(' | '),stamp(v.last),num(v.last?.[5]),num(v.last?.[6]),num(v.ref),num(v.g.best?.[5]),num(v.drop),v.run.length,num(v.slope),v.ready?yes(v.trend):'—',v.eta??'—',state[v.kind],...[0,1,2].map(i=>num(v.projection[i]))])]
+ download('\ufeff'+data.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-](?!\d)/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'Neo_Gear_'+latest+'.csv','text/csv')
 }
 window.addEventListener('hashchange',screenNeo)
 

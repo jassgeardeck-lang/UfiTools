@@ -26,5 +26,8 @@ Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-chec
 ### Alarma por turno
 `supabase/alarmas.sql` revisa cada 5 minutos (pg_cron) si el turno subió sus archivos (2 por defecto, distintos y recientes; `supabase/alarmas-archivos.sql`) y, pasada la tolerancia, avisa en la página y en un grupo de Telegram. Los horarios, la pausa y el grupo se cambian en Usuarios > Alarma por turno. La clave del bot se guarda en Vault como `telegram_bot_token`, **nunca en este repositorio**.
 
+### Neo Gear
+Analiza cada objeto al subir un informe (`otn.html`) y `supabase/neo.sql` guarda las alarmas abiertas y avisa por Telegram solo de lo nuevo o lo que empeora. Se activa en Usuarios > Alarma por turno > Avisar alarmas de Neo Gear. Las reglas están explicadas en la propia ventana.
+
 ### Base compartida de Potencia OTN
 Todos los usuarios ven el mismo mapa e historial, guardados en Supabase (`supabase/otn.sql`). Las tablas no se exponen y cada llamada exige una sesión. Los enlaces `#otn=…` anteriores están anulados.
