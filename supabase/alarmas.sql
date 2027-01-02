@@ -199,7 +199,7 @@ begin
   update app.turnos t set nombre = btrim(x.nombre), inicio = x.inicio, fin = x.fin, exige = x.exige
     from jsonb_to_recordset(p_turnos) x(id int, nombre text, inicio time, fin time, exige boolean) where t.id = x.id;
   update app.alarma set tolerancia = p_tolerancia, repetir = p_repetir, activa = p_activa, pausa_hasta = p_pausa,
-    desde = case when cambia or p_activa and not a.activa then now() when a.pausa_hasta > now() and p_pausa is null then now() else desde end;
+    desde = case when cambia or p_activa and not a.activa then now() when a.pausa_hasta > now() and p_pausa is null then now() else desde end where id = 1;
   insert into app.registro (autor, accion, sobre) values (yo.usuario, 'Cambió la alarma por turno', case when not p_activa then 'desactivada' when p_pausa > now() then 'en pausa' else 'activada' end);
 end $$;
 
@@ -231,7 +231,7 @@ create function public.ufi_telegram_elegir(p_id bigint, p_nombre text) returns v
 language plpgsql security definer set search_path = '' as $$
 declare yo app.perfiles := app.admin();
 begin
-  update app.alarma set chat_id = p_id, chat_nombre = left(p_nombre, 120);
+  update app.alarma set chat_id = p_id, chat_nombre = left(p_nombre, 120) where id = 1;
   insert into app.registro (autor, accion, sobre) values (yo.usuario, 'Eligió el grupo de Telegram', left(p_nombre, 120));
   perform app.avisar('✅ UfiTools avisará en este grupo cuando falte subir las potencias OTN de un turno.');
 end $$;

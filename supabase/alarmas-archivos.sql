@@ -121,7 +121,7 @@ language plpgsql security definer set search_path = '' as $$
 declare yo app.perfiles := app.admin(); antes int := (select archivos from app.alarma);
 begin
   if p_archivos is distinct from antes then
-    update app.alarma set archivos = p_archivos;
+    update app.alarma set archivos = p_archivos where id = 1;
     insert into app.registro (autor, accion, sobre) values (yo.usuario, 'Cambió los archivos por turno', antes || ' a ' || p_archivos);
   end if;
 end $$;
