@@ -15,4 +15,5 @@ assert(!/service_role|sb_secret_/.test(acceso+admin)&&!/innerHTML/.test(admin)&&
 assert(/data-page="otn" hidden/.test(index)&&/data-page="admin" hidden/.test(index),'OTN y Usuarios empiezan ocultos')
 assert(!/visitante/i.test(index),'ya no hay modo visitante')
 for(const f of fs.readdirSync('supabase').filter(f=>f.endsWith('.sql')))for(const m of fs.readFileSync('supabase/'+f,'utf8').replace(/--.*/g,'').matchAll(/\b(update|delete from)\s+(app|otn|auth)\.[^;]*;/g))assert(/\swhere\s/.test(m[0]),f+': Supabase rechaza cambios sin where: '+m[0].slice(0,60))
+assert(!/\bEC_[A-Z]/.test(fs.readFileSync('Calculadora_Ticketing_V2.js','utf8')+index)&&!/\{id:'R\d',name:'/.test(index),'hay brigadas o supervisores en el código')
 console.log('OK · OTN sin datos de red, sin claves y enlazado')

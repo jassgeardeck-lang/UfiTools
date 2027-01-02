@@ -29,5 +29,8 @@ Lector de Excel: SheetJS (Apache 2.0), `xlsx-sheetjs.js`. Prueba: `node otn-chec
 ### Neo Gear
 Analiza cada objeto al subir un informe (`otn.html`) y `supabase/neo.sql` guarda las alarmas abiertas y avisa por Telegram solo de lo nuevo o lo que empeora. Se activa en Usuarios > Alarma por turno > Avisar alarmas de Neo Gear. Las reglas están explicadas en la propia ventana.
 
+### Equipo: rangos, datos internos, novedades y resumen
+`supabase/equipo.sql`. Solo los administradores principales dan o quitan ese rango. Supervisores, zonas y brigadas se editan en Usuarios > Datos internos y **no van en este repositorio**. `novedades.html` recibe novedades, recomendaciones y alertas y las avisa por chat privado a los administradores que vincularon su Telegram; el resumen diario usa el mismo canal.
+
 ### Base compartida de Potencia OTN
 Todos los usuarios ven el mismo mapa e historial, guardados en Supabase (`supabase/otn.sql`). Las tablas no se exponen y cada llamada exige una sesión. Los enlaces `#otn=…` anteriores están anulados.

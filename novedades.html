@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(top===self){let s;try{s=localStorage.getItem('noc.ufinet.v4.sesion')}catch{}if(!s)location.replace('./')}</script><title>UfiTools · Novedades</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#1b2838;--input:#121c29;--line:#314358;--text:#edf3f8;--muted:#9caec1;--accent:#54d6bd;--accent-text:#092c28;--err:#ff9c9e;--ok:#91d9ab;--warn:#ffbd54}
+html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--muted:#56677c;--accent:#1c5bbf;--accent-text:#fff;--err:#8b2622;--ok:#1d6842;--warn:#8a5a00}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:2px 2px 22px;background:var(--bg);color:var(--text);font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+h2{font-size:16px;margin:0 0 13px;font-weight:650}form{display:grid;gap:12px}
+label{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
+select,textarea,input,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:var(--text);background:var(--input);width:100%}
+textarea{resize:vertical}button{cursor:pointer;font-weight:600;width:auto}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+button:disabled{opacity:.48;cursor:default}button:not(:disabled):hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{font-size:12px;color:var(--muted);margin:0}#msg{margin:0;min-height:21px}.err{color:var(--err)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.cab{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.cab h2{margin:0}.cab select{width:auto}
+article{border-top:1px solid var(--line);padding:14px 0}article p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}article header{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}article header small{color:var(--muted)}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.acc input{flex:1;min-width:180px}.acc button{padding:7px 11px}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<section class="panel"><h2>Escribir</h2><form id="f"><label>Tipo<select id="tipo"><option value="novedad">Novedad del turno</option><option value="recomendacion">Recomendación</option><option value="alerta">Alerta</option></select></label><label>Mensaje<textarea id="texto" rows="6" minlength="5" maxlength="1500" required placeholder="Qué pasó, dónde y qué hace falta"></textarea></label><button class="primary">Enviar</button><p id="msg" role="status"></p><p class="muted">No escribas contraseñas ni datos personales de clientes.</p></form></section>
+<section class="panel"><div class="cab"><h2 id="tit">Mis novedades</h2><select id="ver" aria-label="Filtrar"><option value="abiertas">Abiertas</option><option value="todas">Todas</option></select></div><div id="lista"></div></section>
+</main>
+<script src="acceso.js?v=1.3.0"></script>
+<script>
+const $=id=>document.getElementById(id),TIPO={novedad:'Novedad',recomendacion:'Recomendación',alerta:'Alerta'},ESTADO={pendiente:['Pendiente','warn'],vista:['Vista',''],resuelta:['Resuelta','ok']}
+const crea=(tag,texto,clase)=>{const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(clase)e.className=clase;return e},fecha=v=>new Date(v).toLocaleString('es-EC',{dateStyle:'short',timeStyle:'short'})
+const admin=()=>Acceso.sesion()?.perfil.rol==='admin'
+let datos=[]
+function di(t,mal){$('msg').textContent=t;$('msg').className=mal?'err':'ok'}
+function pinta(){
+ $('tit').textContent=admin()?'Novedades del equipo':'Mis novedades'
+ const v=datos.filter(n=>$('ver').value==='todas'||n.estado!=='resuelta')
+ $('lista').replaceChildren(...(v.length?v.map(n=>{
+  const a=crea('article'),h=crea('header'),[e,c]=ESTADO[n.estado];h.append(crea('b',TIPO[n.tipo],n.tipo==='alerta'?'err':''),crea('span',e,c),crea('small',n.nombre+' · '+fecha(n.creado)));a.append(h,crea('p',n.texto))
+  if(n.nota)a.append(crea('p','Respuesta: '+n.nota));if(n.atendio)a.append(crea('small',(n.estado==='resuelta'?'Resuelta':'Vista')+' por '+n.atendio+', '+fecha(n.atendido),'muted'))
+  if(admin()&&n.estado!=='resuelta'){const d=crea('div',null,'acc'),i=crea('input'),b=crea('button','Resolver');i.maxLength=500;i.placeholder='Respuesta (opcional)';i.setAttribute('aria-label','Respuesta para '+n.nombre);b.onclick=()=>atender(n,'resuelta',i.value,d);d.append(i)
+   if(n.estado==='pendiente'){const w=crea('button','Marcar vista');w.onclick=()=>atender(n,'vista',i.value,d);d.append(w)}d.append(b);a.append(d)}
+  return a}):[crea('p',$('ver').value==='todas'?'Todavía no hay novedades.':'No hay novedades abiertas.','muted')]))
+}
+async function carga(){datos=await Acceso.rpc('ufi_novedades');pinta();try{parent.revisarTurno?.()}catch{}}
+async function atender(n,estado,nota,caja){for(const b of caja.children)b.disabled=true;try{await Acceso.rpc('ufi_novedad_atender',{p_id:n.id,p_estado:estado,p_nota:nota});await carga()}catch(e){di(e.message,true);for(const b of caja.children)b.disabled=false}}
+$('f').onsubmit=async e=>{e.preventDefault();const b=$('f').querySelector('button');b.disabled=true;di('');try{const n=await Acceso.rpc('ufi_novedad_crear',{p_tipo:$('tipo').value,p_texto:$('texto').value});$('texto').value='';di(n?'Enviada. Se avisó a '+n+(n===1?' administrador':' administradores')+' por Telegram.':'Enviada. Los administradores la verán aquí.');await carga()}catch(x){di(x.message,true)}finally{b.disabled=false}}
+$('ver').onchange=pinta
+const inicia=()=>{if(Acceso.sesion())carga().catch(e=>di(e.message,true));else{datos=[];pinta()}}
+Acceso.alCambiar(()=>{if(!Acceso.sesion()){datos=[];pinta()}});inicia()
+setInterval(()=>{if(!document.hidden&&Acceso.sesion()&&!$('lista').contains(document.activeElement))carga().catch(()=>{})},60000)
+</script>
+</body></html>

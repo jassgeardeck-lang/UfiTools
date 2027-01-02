@@ -2,8 +2,8 @@
 // quién puede ver o cambiar algo lo decide la base en cada llamada (supabase/usuarios.sql).
 ;(()=>{
 const BASE='https://dpgnkjkytyvxptckgwqz.supabase.co',CLAVE='sb_publishable_CY2rFtHTjMewgprxxXjIBQ_ICuj_EaJ'
-const K='noc.ufinet.v4.sesion',ENLACE='noc.ufinet.v4.otnKey',DOMINIO='usuarios.ufitools.invalid'
-const avisar=[]
+const K='noc.ufinet.v4.sesion',ENLACE='noc.ufinet.v4.otnKey',DOMINIO='usuarios.ufitools.invalid',INTERNOS='noc.ufinet.v4.internos'
+const avisar=[],avisarInternos=[]
 const leer=()=>{try{const s=JSON.parse(localStorage.getItem(K));return s?.refresh_token&&s.perfil?s:null}catch{return null}}
 const cambio=()=>{for(const f of avisar)f(leer())}
 function guardar(s){localStorage.setItem(K,JSON.stringify(s));cambio()}
@@ -64,7 +64,7 @@ async function sigue(){
  guardar({...paso.s,perfil:{usuario:p.usuario,nombre:p.nombre,rol:p.rol,puede_subir:p.puede_subir}})
  // La cuenta reemplaza al enlace del equipo en este navegador.
  try{localStorage.removeItem(ENLACE)}catch{}
- paso=null;cambio();return{}
+ paso=null;cambio();traerInternos();return{}
 }
 async function codigo(c){
  const t=paso.s.access_token,d=await pedir('/auth/v1/factors/'+paso.factor+'/challenge',{token:t,datos:{}})
@@ -84,7 +84,7 @@ async function cerrar(){
  await new Promise(ok=>{try{const q=indexedDB.open('potenciasOTN1',1);q.onupgradeneeded=()=>q.result.createObjectStore('history');q.onerror=q.onblocked=ok
   q.onsuccess=()=>{const t=q.result.transaction('history','readwrite');t.objectStore('history').delete('team');t.oncomplete=t.onabort=()=>{q.result.close();ok()}}}catch{ok()}})
  // Después de borrar la copia: quitar la sesión recarga los paneles abiertos en otras ventanas.
- try{localStorage.removeItem(K);localStorage.removeItem(ENLACE)}catch{}
+ try{localStorage.removeItem(K);localStorage.removeItem(ENLACE);localStorage.removeItem(INTERNOS)}catch{}
  cambio()
 }
 // Trae el nombre y los permisos actuales al abrir la página.
@@ -93,7 +93,13 @@ async function actualizar(){
  try{const p=await rpc('ufi_yo'),s=leer(),n={usuario:p.usuario,nombre:p.nombre,rol:p.rol,puede_subir:p.puede_subir}
   if(s&&JSON.stringify(n)!==JSON.stringify(s.perfil))guardar({...s,perfil:n})}catch{}
 }
+// Supervisores, zonas y brigadas: copia local para abrir rápido, se renueva al entrar y se borra al salir.
+const internos=()=>{if(!leer())return null;try{return JSON.parse(localStorage.getItem(INTERNOS))}catch{return null}}
+async function traerInternos(){
+ if(!leer())return
+ try{const v=JSON.stringify(await rpc('ufi_internos'));if(leer()&&v!==localStorage.getItem(INTERNOS)){localStorage.setItem(INTERNOS,v);for(const f of avisarInternos)f()}}catch{}
+}
 async function salir(){const s=leer();await cerrar();if(s)await pedir('/auth/v1/logout?scope=local',{token:s.access_token}).catch(()=>{})}
-globalThis.addEventListener?.('storage',e=>{if(e.key===K||e.key===null)cambio()})
-globalThis.Acceso={sesion:leer,rpc,entrar,codigo,nuevaClave,salir,actualizar,cancelar(){paso=null},servidor:datos=>conSesion('/functions/v1/usuarios',datos),alCambiar:f=>avisar.push(f)}
+globalThis.addEventListener?.('storage',e=>{if(e.key===K||e.key===null)cambio();if(e.key===INTERNOS)for(const f of avisarInternos)f()})
+globalThis.Acceso={sesion:leer,rpc,entrar,codigo,nuevaClave,salir,actualizar,cancelar(){paso=null},servidor:datos=>conSesion('/functions/v1/usuarios',datos),alCambiar:f=>avisar.push(f),internos,traerInternos,alCambiarInternos:f=>avisarInternos.push(f)}
 })()
