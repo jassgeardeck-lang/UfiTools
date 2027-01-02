@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UfiTools · Usuarios</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#1b2838;--input:#121c29;--line:#314358;--text:#edf3f8;--muted:#9caec1;--accent:#54d6bd;--accent-text:#092c28;--err:#ff9c9e;--ok:#91d9ab}
+html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--input:#f7f9fb;--line:#dbe2ea;--text:#192d40;--muted:#56677c;--accent:#1c5bbf;--accent-text:#fff;--err:#8b2622;--ok:#1d6842}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:2px 2px 22px;background:var(--bg);color:var(--text);font:14px 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+main{display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+h2{font-size:16px;margin:0 0 13px;font-weight:650}
+label{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
+label.check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;color:var(--text);padding:9px 0}
+input,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:var(--text);background:var(--input)}
+input:not([type=checkbox]){width:100%;min-width:0}input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+button{cursor:pointer;font-weight:600}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+button:disabled{opacity:.48;cursor:default}button:not(:disabled):hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#alta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto auto;gap:12px;align-items:end}
+.muted{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px 10px 0;border-top:1px solid var(--line);vertical-align:middle}
+thead th{border-top:0;padding-top:0;font-size:12px;color:var(--muted);font-weight:650;white-space:nowrap}
+td small{display:block;color:var(--muted)}td.fin{text-align:right;white-space:nowrap;padding-right:0}td.fin button{padding:6px 10px;font-size:13px;margin-left:6px}
+.off td:not(.fin){opacity:.55}.err{color:var(--err)}.ok{color:var(--ok)}
+#msg{min-height:20px;margin:0}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow:auto}#log time{color:var(--muted);margin-right:10px;font-variant-numeric:tabular-nums}
+dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px}dialog::backdrop{background:#001427b0}
+.datos{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;background:var(--input);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}.datos b{font:600 16px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
+.row{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:760px){#alta{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<section class="panel"><h2>Nuevo usuario</h2>
+<form id="alta"><label>Nombre y apellido<input id="nombre" maxlength="60" required autocomplete="off"></label><label>Usuario<input id="usuario" maxlength="31" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nombre.apellido"></label><label class="check"><input type="checkbox" id="subir">Puede subir potencias</label><button class="primary">Crear usuario</button></form>
+<p class="muted">Se genera una contraseña temporal que la persona cambia al entrar por primera vez.</p></section>
+<p id="msg" role="status"></p>
+<section class="panel"><h2>Usuarios</h2><div class="scroll"><table><thead><tr><th>Persona</th><th>Acceso</th><th>Sube potencias</th><th>Último ingreso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div></section>
+<section class="panel"><h2>Registro de cambios</h2><ul id="log"></ul></section>
+</main>
+<dialog id="clave" aria-labelledby="claveTit"><h2 id="claveTit">Contraseña temporal</h2><div class="datos"><span>Usuario</span><b id="cUsuario"></b><span>Contraseña</span><b id="cClave"></b></div><p class="muted">Cópiala ahora: no se vuelve a mostrar. Envíala en privado, no por un grupo.</p><div class="row"><button id="copiar">Copiar</button><button id="listo" class="primary">Listo</button></div></dialog>
+<dialog id="confirma"><h2 id="pregunta"></h2><p class="muted" id="detalle"></p><div class="row" style="margin-top:16px"><button id="no">Cancelar</button><button id="si" class="primary">Continuar</button></div></dialog>
+<script src="acceso.js?v=1.0.0"></script>
+<script>
+const $=id=>document.getElementById(id)
+const fecha=v=>v?new Date(v).toLocaleString('es-EC',{dateStyle:'short',timeStyle:'short'}):'Nunca'
+function crea(tag,texto,clase){const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(clase)e.className=clase;return e}
+function di(t,mal){$('msg').textContent=t;$('msg').className=mal?'err':'ok'}
+async function hacer(f){document.querySelectorAll('main button,main input').forEach(b=>b.disabled=true);di('');try{await f()}catch(e){di(e.message,true)}finally{document.querySelectorAll('main button,main input').forEach(b=>b.disabled=false)}}
+function confirmar(t,d){$('pregunta').textContent=t;$('detalle').textContent=d;$('confirma').showModal();return new Promise(ok=>{const fin=v=>{$('confirma').onclose=null;$('confirma').close();ok(v)};$('si').onclick=()=>fin(true);$('no').onclick=()=>fin(false);$('confirma').onclose=()=>ok(false)})}
+function muestra(u,c){$('cUsuario').textContent=u;$('cClave').textContent=c;$('copiar').textContent='Copiar';$('clave').showModal()}
+$('listo').onclick=()=>$('clave').close();$('clave').onclose=()=>{$('cClave').textContent=''}
+$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText('UfiTools\nUsuario: '+$('cUsuario').textContent+'\nContraseña temporal: '+$('cClave').textContent);$('copiar').textContent='Copiado'}catch{$('copiar').textContent='Cópiala a mano'}}
+async function carga(){
+ const d=await Acceso.rpc('ufi_admin_lista')
+ $('lista').replaceChildren(...d.usuarios.map(u=>{
+  const tr=crea('tr',null,u.activo?'':'off'),p=crea('td',u.nombre),a=crea('td',u.rol==='admin'?'Administradora':u.activo?'Operador':'Desactivado'),s=crea('td'),fin=crea('td',null,'fin')
+  p.append(crea('small',u.usuario));if(u.cambiar_clave&&u.activo)a.append(crea('small','Contraseña temporal'))
+  if(u.rol==='admin')s.textContent='Sí';else{
+   const c=crea('input');c.type='checkbox';c.checked=u.puede_subir;c.setAttribute('aria-label','Permitir que '+u.nombre+' suba potencias')
+   c.onchange=()=>{const v=c.checked;hacer(async()=>{try{await cambiar(u,{puede_subir:v})}catch(e){c.checked=!v;throw e}})};s.append(c)
+   const k=crea('button','Nueva contraseña'),b=crea('button',u.activo?'Desactivar':'Activar')
+   k.onclick=async()=>{if(await confirmar('¿Crear otra contraseña para '+u.nombre+'?','La actual deja de servir y se cierran sus sesiones.'))hacer(async()=>{const r=await Acceso.servidor({accion:'clave',id:u.id});muestra(u.usuario,r.clave);await carga()})}
+   b.onclick=async()=>{if(!u.activo||await confirmar('¿Desactivar a '+u.nombre+'?','Pierde el acceso de inmediato. Puedes activarlo otra vez cuando quieras.'))hacer(()=>cambiar(u,{activo:!u.activo}))}
+   fin.append(k,b)}
+  tr.append(p,a,s,crea('td',fecha(u.ultimo)),fin);return tr}))
+ $('log').replaceChildren(...(d.registro.length?d.registro.map(r=>{const li=crea('li'),t=crea('time',fecha(r.cuando));li.append(t,r.accion+' · '+r.sobre);return li}):[crea('li','Sin cambios todavía.')]))
+}
+async function cambiar(u,c){const n={...u,...c};await Acceso.rpc('ufi_admin_cambiar',{p_id:u.id,p_nombre:n.nombre,p_subir:n.puede_subir,p_activo:n.activo});await carga();di('Guardado.')}
+let propio=false
+$('usuario').oninput=()=>{propio=!!$('usuario').value}
+$('nombre').oninput=()=>{if(propio)return;const p=$('nombre').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().split(/\s+/);$('usuario').value=p.slice(0,2).join('.').slice(0,31)}
+$('alta').onsubmit=e=>{e.preventDefault();hacer(async()=>{const r=await Acceso.servidor({accion:'crear',usuario:$('usuario').value,nombre:$('nombre').value,puede_subir:$('subir').checked});$('alta').reset();propio=false;muestra(r.usuario,r.clave);await carga()})}
+const esAdmin=()=>Acceso.sesion()?.perfil.rol==='admin'
+function pinta(){document.querySelector('main').hidden=!esAdmin();if(!esAdmin()){$('lista').replaceChildren();$('log').replaceChildren();$('cClave').textContent='';for(const d of document.querySelectorAll('dialog[open]'))d.close()}}
+Acceso.alCambiar(pinta);pinta();if(esAdmin())hacer(carga)
+</script>
+</body></html>

@@ -9,4 +9,8 @@ assert(!/service_role|sb_secret_/.test(html+index)&&!/['"#=][a-f0-9]{64}['"]/.te
 assert(!fs.readdirSync('.').some(f=>/^OTN_.*\.(json|csv)$/i.test(f)),'hay un archivo de datos en la carpeta')
 assert(index.includes('data-page="otn"')&&index.includes('id="otnFrame"'))
 assert.equal(typeof require('./xlsx-sheetjs.js').read,'function')
+const acceso=fs.readFileSync('acceso.js','utf8'),admin=fs.readFileSync('admin.html','utf8')
+assert.equal(acceso.match(/fetch\(/g).length,1);assert(acceso.includes('fetch(BASE+ruta'),'acceso.js solo habla con Supabase')
+assert(!/service_role|sb_secret_/.test(acceso+admin)&&!/innerHTML/.test(admin)&&!/fetch\(/.test(admin))
+assert(/data-page="otn" hidden/.test(index)&&/data-page="admin" hidden/.test(index),'OTN y Usuarios empiezan ocultos')
 console.log('OK · OTN sin datos de red, sin claves y enlazado')

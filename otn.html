@@ -44,6 +44,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(
 <aside class="card panel"><div class="pad"><h2>Mejores potencias</h2><small>Por origen y puerto · CUR en dBm</small><input id="filter" placeholder="Buscar ciudad, tramo o puerto…"></div><div class="row" style="padding:0 14px 12px;gap:4px"><button class="tab on" id="all">Todos</button><button class="tab" id="valid">Con récord</button><button class="tab" id="missing">Sin válidos</button></div><div class="item head"><span>Origen → destino</span><b>Última</b><b>Récord</b></div><div id="list" class="scroll grow"></div><div class="legend"><span class="amber">● Inválida</span> · Excluida del récord y de los cambios validados.</div></aside></div>
 </div><footer><span class="grow" id="foot"></span><button id="help">Método y datos</button></footer></main>
 <dialog id="modal"><div class="tools"><h2 id="title" class="grow"></h2><button onclick="modal.close()">Cerrar ×</button></div><div class="pad" id="body"></div></dialog>
+<script src="acceso.js?v=1.0.0"></script>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),norm=x=>String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,''),city=k=>N[k]?.[0]||'Sin asociar',name=k=>city(k).toLowerCase().replace(/(^| )\w/g,c=>c.toUpperCase()).replace(/\b(dci|ufi|v\.i\.|\d\.\dt)/gi,c=>c.toUpperCase()),num=x=>Number.isFinite(x)?x.toFixed(2):'—',ok=r=>r?.[7]==='Valid',date=r=>r?.[3].slice(0,10)||'',stamp=r=>r?r[3].slice(0,16):'Sin lectura',delta=(a,b)=>ok(a)&&ok(b)?(a[5]>b[5]?'+':'')+num(a[5]-b[5])+' dB':'—',shift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')-n*86400000).toISOString().slice(0,10)
 // Mapa y mediciones no forman parte del código: se cargan desde un archivo privado y quedan en este navegador.
@@ -89,7 +90,7 @@ function index(data){
 }
 const local=k=>G.filter(g=>g.a===k),neighbors=k=>L.filter(l=>l.includes(k)).map(l=>l.find(a=>a!==k)),linkGroups=l=>[...l.f,...l.r],covered=l=>linkGroups(l).length>0,tag=g=>esc(g.a?name(g.a):g.local)+' → '+esc(g.b?name(g.b):g.dest||'?'),stat=(a,b,c)=>'<div class="card stat"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>'
 function render(){
- $('empty').hidden=rows.length>0&&!!topology;$('empty').querySelector('p').textContent=rows.length?'Hay lecturas, pero falta el diagrama. Los respaldos del panel anterior no lo incluyen: importa una vez el archivo OTN_paquete_privado.json.':teamKey?'Conectando con la base del equipo…':'Abre el enlace del equipo para ver el diagrama y el historial compartidos. Sin él también puedes importar OTN_paquete_privado.json, pero los datos quedarán solo en este navegador.';$('backup').disabled=!rows.length&&!topology
+ $('empty').hidden=rows.length>0&&!!topology;$('empty').querySelector('p').textContent=rows.length?'Hay lecturas, pero falta el diagrama. Los respaldos del panel anterior no lo incluyen: importa una vez el archivo OTN_paquete_privado.json.':teamKey?'Conectando con la base del equipo…':'Inicia sesión en UfiTools para ver el diagrama y el historial compartidos. Sin sesión también puedes importar OTN_paquete_privado.json, pero los datos quedarán solo en este navegador.';$('backup').disabled=!rows.length&&!topology
  $('cut').textContent=rows.length?'Último cierre del archivo · '+stamp(rows.at(-1))+'  /  24 h':'Sin datos cargados en este navegador'
  $('metrics').innerHTML=stat('Equipos de origen',new Set(G.map(g=>g.eq)).size, Object.keys(N).filter(k=>local(k).length).length+' de '+Object.keys(N).length+' nodos con origen asociado')+stat('Tramos identificados',links.filter(covered).length+' / '+L.length,links.filter(l=>l.f.length&&l.r.length).length+' con registros en ambos sentidos')+stat('Objetos ópticos',G.length,G.filter(g=>g.best).length+' con al menos un dato válido')+stat('Lecturas válidas',rows.filter(ok).length+' / '+rows.length,(rows.length-rows.filter(ok).length)+' inválidas · '+new Set(rows.map(date)).size+' días')
  $('foot').textContent=!rows.length?'Los datos se procesan y guardan solo en este navegador.':'LSIOPCUR · '+date(rows[0])+' — '+latest+' · Datos importados, sin conexión en vivo. Color por pérdida relativa al récord. No confirma continuidad.'
@@ -155,15 +156,17 @@ function readExcel(bytes){
  for(let r of s.slice(j+1))if(r.some(v=>v!=null))out.push(cols.map(i=>typeof r[i]==='string'?r[i].trim():r[i]))}
  return out
 }
-// Base del equipo. La URL y la clave publicable no dan acceso por sí solas: cada llamada exige la clave del enlace.
+// Base del equipo. La URL y la clave publicable no dan acceso por sí solas: cada llamada exige una sesión o la clave del enlace.
 const TEAM={url:'https://dpgnkjkytyvxptckgwqz.supabase.co',key:'sb_publishable_CY2rFtHTjMewgprxxXjIBQ_ICuj_EaJ'},TEAM_KEY='noc.ufinet.v4.otnKey'
 let teamKey='',role='',revision=-1,offline=false
 function readKey(){
+ const s=globalThis.Acceso?.sesion();if(s){teamKey='u:'+s.perfil.usuario;return}
  const m=location.hash.match(/^#otn=([a-f0-9]{64})$/)
  if(m){try{localStorage.setItem(TEAM_KEY,JSON.stringify(m[1]))}catch{}history.replaceState(null,'',location.pathname+location.search);teamKey=m[1];return}
  try{const k=JSON.parse(localStorage.getItem(TEAM_KEY));if(/^[a-f0-9]{64}$/.test(k))teamKey=k}catch{}
 }
 async function rpc(name,args){
+ if(teamKey.startsWith('u:'))return Acceso.rpc(name,{p_key:null,...args})
  let r;try{r=await fetch(TEAM.url+'/rest/v1/rpc/'+name,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:TEAM.key},body:JSON.stringify({p_key:teamKey,...args})})}catch{throw Object.assign(Error('Sin conexión con la base del equipo.'),{net:true})}
  const v=await r.json().catch(()=>null)
  if(!r.ok)throw Object.assign(Error(v?.message||'La base del equipo no respondió.'),{denied:v?.code==='28000',net:r.status>=500})
@@ -185,12 +188,12 @@ async function pull(){
  controls()
 }
 async function trySync(){try{await sync()}catch(err){
- if(err.denied){teamKey='';role='';revision=-1;topology=null;useTopology({nodes:{},links:[],aliases:{},provisional:[]});topology=null;try{localStorage.removeItem(TEAM_KEY)}catch{}settings={warn:1,critical:3,last_upload_utc:''};await save({team:null});index([]);render();controls();$('status').textContent='El enlace del equipo ya no es válido. Pide uno nuevo.'}
+ if(err.denied){const user=teamKey.startsWith('u:');teamKey='';role='';revision=-1;topology=null;useTopology({nodes:{},links:[],aliases:{},provisional:[]});topology=null;try{localStorage.removeItem(TEAM_KEY)}catch{}settings={warn:1,critical:3,last_upload_utc:''};await save({team:null});index([]);render();controls();$('status').textContent=user?'Tu sesión terminó. Vuelve a iniciar sesión.':'El enlace del equipo ya no es válido. Pide uno nuevo.'}
  else{offline=true;updateStrip();if(!rows.length)$('status').textContent=err.message}
 }}
 function controls(){const ro=!!teamKey&&role!=='editar';$('upload').hidden=ro;$('emptyUpload').hidden=!!teamKey}
 async function pushTeam(data,map,report){
- if(role!=='editar')throw Error('Tu enlace es solo de lectura.')
+ if(role!=='editar')throw Error('Tu acceso es solo de lectura.')
  if(map&&JSON.stringify(map)===JSON.stringify(topology))map=null
  let n=0;for(let i=0;i===0||i<data.length;i+=2000)n+=(await rpc('otn_import',{p_rows:data.slice(i,i+2000),p_topology:i?null:map,p_report:report})).changed
  await sync();return n
@@ -217,7 +220,7 @@ async function start(){
  $('upload').onclick=$('emptyUpload').onclick=()=>$('file').click();$('backup').onclick=()=>download(JSON.stringify({format:FORMAT,topology,rows}),'OTN_'+(latest||'mapa')+'.json','application/json')
  $('audit').onclick=audit;$('filter').oninput=listing
  ;['all','valid','missing'].forEach((k,i)=>$(k).onclick=()=>{mode=i;document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('on',j===i));listing()})
- $('help').onclick=()=>show('Método y datos','<h3>Histórico de potencia</h3><p class="note">Importa uno o varios informes XLS/XLSX de confianza con las ocho columnas originales o un respaldo JSON. Solo se procesan LSIOPCUR(dBm) de 24-Hour, con fecha de Excel o AAAA-MM-DD HH:MM:SS. Se respeta la hora del informe. Con el enlace del equipo, el diagrama y las lecturas se guardan en la base compartida y todos ven lo mismo; este navegador conserva una copia. Sin enlace, los datos quedan solo en este navegador. Descarga un respaldo antes de cambiar de equipo, mover el archivo o borrar los datos del navegador.</p><h3>Cómo se compara</h3><p class="note">Última = Value CUR del cierre más reciente de cada objeto. El récord conserva el CUR válido más alto, con la primera fecha en caso de empate. Value MAX y MIN pertenecen al período. Una potencia mayor no garantiza que se encuentre dentro de los límites del receptor. No se han configurado umbrales.</p><p class="note">Cada serie usa el nombre íntegro del objeto y su puerto. Se deduplica por objeto y hora. Una lectura válida puede sustituir una inválida. Si dos válidas difieren, se conserva la primera. Δ inmediato compara las dos últimas filas y Δ diario exige la misma hora del día anterior. Si falta validez no se calcula el cambio. Los cinco días terminan en el último cierre del objeto.</p><h3>Alcance del mapa</h3><p class="note">El color del tramo y del nodo indica la mayor pérdida clasificada entre sus objetos comparables. '+provisional.map(p=>esc(p)+' se asocia provisionalmente con '+city(aliases[norm(p)])+'. ').join('')+'Los nodos repetidos se distinguen por posición y vecinos. La asociación no certifica el cableado ni el estado en vivo.</p>')
+ $('help').onclick=()=>show('Método y datos','<h3>Histórico de potencia</h3><p class="note">Importa uno o varios informes XLS/XLSX de confianza con las ocho columnas originales o un respaldo JSON. Solo se procesan LSIOPCUR(dBm) de 24-Hour, con fecha de Excel o AAAA-MM-DD HH:MM:SS. Se respeta la hora del informe. Con tu usuario, el diagrama y las lecturas se guardan en la base compartida y todos ven lo mismo; este navegador conserva una copia hasta que cierras sesión. Sin usuario, los datos quedan solo en este navegador. Descarga un respaldo antes de cambiar de equipo, mover el archivo o borrar los datos del navegador.</p><h3>Cómo se compara</h3><p class="note">Última = Value CUR del cierre más reciente de cada objeto. El récord conserva el CUR válido más alto, con la primera fecha en caso de empate. Value MAX y MIN pertenecen al período. Una potencia mayor no garantiza que se encuentre dentro de los límites del receptor. No se han configurado umbrales.</p><p class="note">Cada serie usa el nombre íntegro del objeto y su puerto. Se deduplica por objeto y hora. Una lectura válida puede sustituir una inválida. Si dos válidas difieren, se conserva la primera. Δ inmediato compara las dos últimas filas y Δ diario exige la misma hora del día anterior. Si falta validez no se calcula el cambio. Los cinco días terminan en el último cierre del objeto.</p><h3>Alcance del mapa</h3><p class="note">El color del tramo y del nodo indica la mayor pérdida clasificada entre sus objetos comparables. '+provisional.map(p=>esc(p)+' se asocia provisionalmente con '+city(aliases[norm(p)])+'. ').join('')+'Los nodos repetidos se distinguen por posición y vecinos. La asociación no certifica el cableado ni el estado en vivo.</p>')
  $('find').onchange=e=>{let k=e.target.value;if(k){let [,x,y]=N[k];setView([x-500,y-350,1000,700]);openNode(k);e.target.value=''}}
  $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);$('fit').onclick=()=>setView(VIEW);$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('mapbox').requestFullscreen()
  let map=$('map');map.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,point(e))}
@@ -232,7 +235,8 @@ async function start(){
   }else{
   if(saved.topology)useTopology(checkTopology(saved.topology))
   if(saved.settings)settings={...settings,...saved.settings}
-  index(merge(saved.all||[]).data)}
+  index(merge(saved.all||[]).data)
+  if(saved.team)await save({team:null})}
  }catch{db=null;index([]);$('status').textContent='No se pudo leer el almacenamiento de este navegador. Lo que importes quedará solo en memoria: usa Respaldar antes de salir.'}
  render();controls();if(teamKey)await trySync()
  setInterval(()=>{if(document.hidden)return;if(teamKey&&!$('modal').open)trySync();else updateStrip()},60000)
